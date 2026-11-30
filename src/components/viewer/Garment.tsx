@@ -46,6 +46,7 @@ export default function Garment() {
   const colors = useDesignStore((s) => s.colors)
   const logo = useDesignStore((s) => s.logo)
   const name = useDesignStore((s) => s.name)
+  const nameStyle = useDesignStore((s) => s.nameStyle)
   const number = useDesignStore((s) => s.number)
   const cut = useDesignStore((s) => s.cut)
 
@@ -83,12 +84,12 @@ export default function Garment() {
 
   // Repaint both textures whenever the design changes.
   useEffect(() => {
-    const design = { pattern, colors, name, number }
+    const design = { pattern, colors, name, nameStyle, number }
     drawPattern(front.canvas, 'front', design, logoImg)
     drawPattern(back.canvas, 'back', design, logoImg)
     front.texture.needsUpdate = true
     back.texture.needsUpdate = true
-  }, [pattern, colors, name, number, logoImg, front, back])
+  }, [pattern, colors, name, nameStyle, number, logoImg, front, back])
 
   const size = CUT_SETTINGS[cut] ?? CUT_SETTINGS.men
 

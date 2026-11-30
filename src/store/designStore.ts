@@ -18,6 +18,7 @@ const initial: DesignState = {
   logoCenter: null,
   logoRight: null,
   name: 'KHAN',
+  nameStyle: 'straight',
   number: '10',
 }
 
@@ -38,5 +39,6 @@ export const selectDesign = (s: DesignStore): DesignState => ({
   logoCenter: s.logoCenter,
   logoRight: s.logoRight,
   name: s.name,
+  nameStyle: s.nameStyle,
   number: s.number,
 })

@@ -34,8 +34,8 @@ function MiniShirt({ active, color }: { active: Spot; color: string }) {
     <svg viewBox="0 0 40 40" className="h-9 w-9" aria-hidden="true">
       <path
         d="M12 6 L4 11 L8 17 L12 15 V34 H28 V15 L32 17 L36 11 L28 6 Q20 11 12 6 Z"
-        fill="#000000"
-        stroke="#000000"
+        fill="#802631"
+        stroke="#802631"
         strokeWidth="1"
         strokeLinejoin="round"
       />
@@ -100,7 +100,7 @@ function LogoSlot({ slot }: { slot: Slot }) {
   return (
     <div className="min-w-0">
       <div
-        className="flex items-center gap-3 rounded-xl border border-slate-700 bg-black p-2.5 shadow-sm"
+        className="flex items-center gap-3 rounded-xl border border-[#802631] bg-[#802631] p-2.5 shadow-sm"
       >
         <div
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
@@ -154,8 +154,7 @@ function LogoSlot({ slot }: { slot: Slot }) {
             </button>
           </div>
         ) : (
-          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-600 bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 focus-within:ring-2 focus-within:ring-white">
-            <UploadIcon />
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white bg-white px-3 py-1.5 text-sm font-medium text-black transition hover:bg-gray-100 focus-within:ring-2 focus-within:ring-white">            <UploadIcon />
             Choose file
             <input
               type="file"
@@ -175,7 +174,7 @@ function LogoSlot({ slot }: { slot: Slot }) {
 export default function LogoUploader() {
   return (
     <Section title="Logos (chest)">
-      <p className="mb-3 text-xs text-gray-300">
+      <p className="mb-3 text-xs text-gray-600">
         Add a logo to any place, or all three. Left and right are from the wearer's point of view.
       </p>
 
