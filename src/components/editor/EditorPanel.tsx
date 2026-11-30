@@ -14,7 +14,7 @@ interface Props {
 }
 
 const panelClass =
-  'h-[45%] w-full overflow-y-auto border-t border-slate-200 bg-white p-4 ' +
+  'h-[45%] w-full overflow-y-auto overflow-x-hidden border-t border-slate-200 bg-white p-4 ' +
   'md:h-full md:w-[340px] md:border-l md:border-t-0'
 
 export default function EditorPanel({ onAddToCart, onDownload, onSave, message }: Props) {

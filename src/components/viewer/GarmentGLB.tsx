@@ -33,13 +33,37 @@ function makeDecalLayer() {
 }
 type Layer = ReturnType<typeof makeDecalLayer>
 
+// The three logo places on the chest (world units): center x, center y, box width, box height.
+const LOGO_SLOTS = {
+  left: { x: 1.28, y: 2.07, w: 0.98, h: 0.54 }, // wearer's left chest (right side of the screen)
+  center: { x: 0, y: 2.32, w: 0.68, h: 0.71 },
+  right: { x: -1.28, y: 2.07, w: 0.98, h: 0.54 }, // wearer's right chest (left side of the screen)
+}
+type LogoSlotKey = keyof typeof LOGO_SLOTS
+type Logos = Record<LogoSlotKey, HTMLImageElement | null>
+
+/** Loads an image from a data URL (null when there is none). */
+function useImage(src: string | null) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null)
+  useEffect(() => {
+    if (!src) {
+      setImg(null)
+      return
+    }
+    const el = new Image()
+    el.onload = () => setImg(el)
+    el.src = src
+  }, [src])
+  return img
+}
+
 function paintDecals(
   front: Layer,
   back: Layer,
   textColor: string,
   name: string,
   number: string,
-  logo: HTMLImageElement | null,
+  logos: Logos,
 ) {
   const k = DECAL_PX / DECAL_SIZE // pixels per world unit
   const px = (x: number) => (x / DECAL_SIZE + 0.5) * DECAL_PX
@@ -47,9 +71,15 @@ function paintDecals(
 
   const f = front.canvas.getContext('2d')!
   f.clearRect(0, 0, DECAL_PX, DECAL_PX)
-  if (logo) {
-    const w = 0.9 * k
-    f.drawImage(logo, px(0.55), py(2.8), w, (w * logo.height) / logo.width)
+  for (const key of Object.keys(LOGO_SLOTS) as LogoSlotKey[]) {
+    const img = logos[key]
+    if (!img) continue
+    const slot = LOGO_SLOTS[key]
+    // fit the logo inside its box, keeping its shape
+    const scale = Math.min((slot.w * k) / img.width, (slot.h * k) / img.height)
+    const w = img.width * scale
+    const h = img.height * scale
+    f.drawImage(img, px(slot.x) - w / 2, py(slot.y) - h / 2, w, h)
   }
 
   const b = back.canvas.getContext('2d')!
@@ -173,10 +203,11 @@ export default function GarmentGLB() {
   const { scene } = useGLTF(MODEL_URL)
   const pattern = useDesignStore((s) => s.pattern)
   const colors = useDesignStore((s) => s.colors)
-  const logo = useDesignStore((s) => s.logo)
+  const leftLogo = useImage(useDesignStore((s) => s.logo))
+  const centerLogo = useImage(useDesignStore((s) => s.logoCenter))
+  const rightLogo = useImage(useDesignStore((s) => s.logoRight))
   const name = useDesignStore((s) => s.name)
   const number = useDesignStore((s) => s.number)
-  const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null)
 
   const decals = useMemo(() => ({ front: makeDecalLayer(), back: makeDecalLayer() }), [])
   const uniforms = useMemo<Record<string, THREE.IUniform>>(
@@ -212,6 +243,7 @@ export default function GarmentGLB() {
     // height above which the collar and shoulder stripes are (cuffs are below it)
     const fit = new THREE.Box3().setFromObject(m)
     const upperY = fit.min.y + 0.707 * (fit.max.y - fit.min.y)
+
     const body = makeBodyMaterial(uniforms)
     m.traverse((o) => {
       const mesh = o as THREE.Mesh
@@ -222,23 +254,11 @@ export default function GarmentGLB() {
       else if (TRIM_PARTS.includes(part)) {
         if (part === 'Material.001') removeShoulderPiping(mesh, upperY)
         mesh.material = trimMaterial
-      }
-      
-      else if (BODY_PARTS.includes(part)) mesh.material = body
+      } else if (BODY_PARTS.includes(part)) mesh.material = body
       // anything else (small inside labels) keeps its own material
     })
     return m
   }, [scene, uniforms, trimMaterial])
-
-  useEffect(() => {
-    if (!logo) {
-      setLogoImg(null)
-      return
-    }
-    const img = new Image()
-    img.onload = () => setLogoImg(img)
-    img.src = logo
-  }, [logo])
 
   useEffect(() => {
     uniforms.uPattern.value = PATTERN_IDS[pattern]
@@ -248,8 +268,12 @@ export default function GarmentGLB() {
   }, [uniforms, trimMaterial, pattern, colors.primary, colors.secondary, colors.trim])
 
   useEffect(() => {
-    paintDecals(decals.front, decals.back, colors.text, name, number, logoImg)
-  }, [decals, colors.text, name, number, logoImg])
+    paintDecals(decals.front, decals.back, colors.text, name, number, {
+      left: leftLogo,
+      center: centerLogo,
+      right: rightLogo,
+    })
+  }, [decals, colors.text, name, number, leftLogo, centerLogo, rightLogo])
 
   return <primitive object={model} />
 }
