@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
 import { useDesignStore } from '../../store/designStore'
-import type { PatternId } from '../../types/design'
+import type { NameStyle, PatternId } from '../../types/design'
+import { drawNameText } from '../../lib/nameText'
 
 const MODEL_URL = '/models/jersey.glb'
 const ROTATE_Y = 0 // set to Math.PI if the shirt faces backward
 const DECAL_SIZE = 9 // world units covered by the logo / name canvases
 const DECAL_PX = 1024
+const NAME_MAX_WIDTH = DECAL_PX * 0.44
 
 // The parts of this jersey model, found by their material names.
 const BODY_PARTS = ['T-Shirt_Outside', 'T-Shirt_Inside'] // pattern + primary / secondary colors
@@ -62,6 +64,7 @@ function paintDecals(
   back: Layer,
   textColor: string,
   name: string,
+  nameStyle: NameStyle,
   number: string,
   logos: Logos,
 ) {
@@ -87,7 +90,8 @@ function paintDecals(
   b.fillStyle = textColor
   b.textAlign = 'center'
   b.font = `bold ${0.7 * k}px system-ui, sans-serif`
-  b.fillText(name.toUpperCase(), px(0), py(2.6))
+  const upperName = name.toUpperCase()
+  drawNameText(b, upperName, px(0), py(2.6), nameStyle, NAME_MAX_WIDTH)
   b.font = `bold ${2.6 * k}px system-ui, sans-serif`
   b.fillText(number, px(0), py(0.1))
 
@@ -207,6 +211,7 @@ export default function GarmentGLB() {
   const centerLogo = useImage(useDesignStore((s) => s.logoCenter))
   const rightLogo = useImage(useDesignStore((s) => s.logoRight))
   const name = useDesignStore((s) => s.name)
+  const nameStyle = useDesignStore((s) => s.nameStyle)
   const number = useDesignStore((s) => s.number)
 
   const decals = useMemo(() => ({ front: makeDecalLayer(), back: makeDecalLayer() }), [])
@@ -268,12 +273,12 @@ export default function GarmentGLB() {
   }, [uniforms, trimMaterial, pattern, colors.primary, colors.secondary, colors.trim])
 
   useEffect(() => {
-    paintDecals(decals.front, decals.back, colors.text, name, number, {
+    paintDecals(decals.front, decals.back, colors.text, name, nameStyle, number, {
       left: leftLogo,
       center: centerLogo,
       right: rightLogo,
     })
-  }, [decals, colors.text, name, number, leftLogo, centerLogo, rightLogo])
+  }, [decals, colors.text, name, nameStyle, number, leftLogo, centerLogo, rightLogo])
 
   return <primitive object={model} />
 }

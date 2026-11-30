@@ -1,4 +1,5 @@
 export type PatternId = 'solid' | 'hoops' | 'stripes' | 'sash' | 'chevron' | 'split'
+export type NameStyle = 'straight' | 'curved'
 
 export interface DesignColors {
   primary: string
@@ -16,5 +17,6 @@ export interface DesignState {
   logoCenter: string | null // center chest logo
   logoRight: string | null // right chest logo
   name: string
+  nameStyle: NameStyle
   number: string
 }

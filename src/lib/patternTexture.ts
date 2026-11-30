@@ -1,7 +1,9 @@
 import type { DesignState } from '../types/design'
+import { drawNameText } from './nameText'
 
 export type Side = 'front' | 'back'
 export const TEX_SIZE = 1024
+const NAME_MAX_WIDTH = 440
 
 /**
  * The shirt is drawn on a flat "pattern" that is 1000 x 1000 units.
@@ -18,7 +20,7 @@ export function neckEdgeY(xf: number, side: Side): number {
   return 100 + ((xf < 500 ? 380 - xf : xf - 620) * 60) / 170
 }
 
-type DrawInput = Pick<DesignState, 'pattern' | 'colors' | 'name' | 'number'>
+type DrawInput = Pick<DesignState, 'pattern' | 'colors' | 'name' | 'nameStyle' | 'number'>
 
 /** Paints the front or back texture of the shirt onto a canvas. */
 export function drawPattern(
@@ -146,7 +148,8 @@ export function drawPattern(
   }
   if (back) {
     ctx.font = 'bold 74px system-ui, sans-serif'
-    ctx.fillText(design.name.toUpperCase(), 500, 300)
+    const name = design.name.toUpperCase()
+    drawNameText(ctx, name, 500, 300, design.nameStyle, NAME_MAX_WIDTH)
     ctx.font = 'bold 280px system-ui, sans-serif'
     ctx.fillText(design.number, 500, 590)
   }
