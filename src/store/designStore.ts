@@ -15,6 +15,8 @@ const initial: DesignState = {
   pattern: 'solid',
   colors: { primary: '#7a1f2b', secondary: '#f4f4f4', trim: '#111111', text: '#f4f4f4' },
   logo: null,
+  logoCenter: null,
+  logoRight: null,
   name: 'KHAN',
   number: '10',
 }
@@ -33,6 +35,8 @@ export const selectDesign = (s: DesignStore): DesignState => ({
   pattern: s.pattern,
   colors: s.colors,
   logo: s.logo,
+  logoCenter: s.logoCenter,
+  logoRight: s.logoRight,
   name: s.name,
   number: s.number,
 })

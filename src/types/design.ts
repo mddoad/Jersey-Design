@@ -12,7 +12,9 @@ export interface DesignState {
   cut: string
   pattern: PatternId
   colors: DesignColors
-  logo: string | null // image as a data URL
+  logo: string | null // left chest logo (image as a data URL)
+  logoCenter: string | null // center chest logo
+  logoRight: string | null // right chest logo
   name: string
   number: string
 }
