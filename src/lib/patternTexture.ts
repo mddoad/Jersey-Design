@@ -33,6 +33,7 @@ export function drawPattern(
   if (!ctx) return
   const back = side === 'back'
   const { primary, secondary, trim, text } = design.colors
+  const sideColor = design.colors.side ?? primary
   const k = TEX_SIZE / 1000
   ctx.setTransform(k, 0, 0, k, 0, 0)
   ctx.clearRect(0, 0, 1000, 1000)
@@ -75,6 +76,11 @@ export function drawPattern(
     default:
       break // 'solid': nothing to add
   }
+
+  // Side panels along both torso edges.
+  ctx.fillStyle = sideColor
+  ctx.fillRect(240, 320, 70, 680)
+  ctx.fillRect(690, 320, 70, 680)
 
     // 2b. Raglan sleeve panels: slightly darker, with stitched seams
   for (const mirror of [false, true]) {

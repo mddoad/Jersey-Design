@@ -105,6 +105,7 @@ varying vec3 vWPos;
 uniform float uPattern;
 uniform vec3 uC1;
 uniform vec3 uC2;
+uniform vec3 uSideColor;
 uniform sampler2D uDecalFront;
 uniform sampler2D uDecalBack;
 uniform float uDecalSize;
@@ -124,6 +125,18 @@ const FRAG_COLOR = `
   else if (abs(uPattern - 4.0) < 0.5) m = smoothstep(-0.02, 0.02, vWPos.x);
   else if (abs(uPattern - 5.0) < 0.5) m = band((vWPos.y - abs(vWPos.x) * 0.8) * 0.45);
   diffuseColor.rgb = mix(uC1, uC2, m);
+
+  float sidePosition = abs(vWPos.x);
+  float sideXFeather = max(fwidth(sidePosition), 0.001);
+  float sideZ = abs(vWPos.z);
+  float sideZFeather = max(fwidth(sideZ), 0.001);
+  float sideYFeather = max(fwidth(vWPos.y), 0.001);
+  float sideInner = smoothstep(1.65 - sideXFeather, 1.65 + sideXFeather, sidePosition);
+  float sideOuter = 1.0 - smoothstep(2.05 - sideXFeather, 2.05 + sideXFeather, sidePosition);
+  float sideDepth = 1.0 - smoothstep(0.55 - sideZFeather, 0.65 + sideZFeather, sideZ);
+  float sideTop = 1.0 - smoothstep(1.45 - sideYFeather, 1.45 + sideYFeather, vWPos.y);
+  float sideMask = sideInner * sideOuter * sideDepth * sideTop;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSideColor, sideMask);
 
   vec4 df = texture2D(uDecalFront, vec2(vWPos.x, vWPos.y) / uDecalSize + 0.5);
   vec4 db = texture2D(uDecalBack, vec2(-vWPos.x, vWPos.y) / uDecalSize + 0.5);
@@ -150,7 +163,7 @@ function makeBodyMaterial(uniforms: Record<string, THREE.IUniform>) {
       .replace('#include <common>', '#include <common>\n' + FRAG_HEAD)
       .replace('#include <color_fragment>', FRAG_COLOR)
   }
-  mat.customProgramCacheKey = () => 'jersey-pattern-v3'
+  mat.customProgramCacheKey = () => 'jersey-pattern-v11-side-panels'
   return mat
 }
 
@@ -213,6 +226,7 @@ export default function GarmentGLB() {
   const name = useDesignStore((s) => s.name)
   const nameStyle = useDesignStore((s) => s.nameStyle)
   const number = useDesignStore((s) => s.number)
+  const sideColor = useDesignStore((s) => s.colors.side)
 
   const decals = useMemo(() => ({ front: makeDecalLayer(), back: makeDecalLayer() }), [])
   const uniforms = useMemo<Record<string, THREE.IUniform>>(
@@ -221,6 +235,7 @@ export default function GarmentGLB() {
       uC1: { value: new THREE.Color() },
       uC2: { value: new THREE.Color() },
       uDecalFront: { value: decals.front.texture },
+      uSideColor: { value: new THREE.Color() },
       uDecalBack: { value: decals.back.texture },
       uDecalSize: { value: DECAL_SIZE },
     }),
@@ -255,6 +270,14 @@ export default function GarmentGLB() {
       if (!mesh.isMesh) return
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
       const part = mat?.name ?? ''
+
+      console.log(
+        'Mesh:',
+        mesh.name,
+        'Material:',
+        mat?.name
+)
+
       if (HIDDEN_PARTS.includes(part)) mesh.visible = false
       else if (TRIM_PARTS.includes(part)) {
         if (part === 'Material.001') removeShoulderPiping(mesh, upperY)
@@ -262,6 +285,9 @@ export default function GarmentGLB() {
       } else if (BODY_PARTS.includes(part)) mesh.material = body
       // anything else (small inside labels) keeps its own material
     })
+
+
+
     return m
   }, [scene, uniforms, trimMaterial])
 
@@ -270,7 +296,8 @@ export default function GarmentGLB() {
     uniforms.uC1.value.set(colors.primary)
     uniforms.uC2.value.set(colors.secondary)
     trimMaterial.color.set(colors.trim)
-  }, [uniforms, trimMaterial, pattern, colors.primary, colors.secondary, colors.trim])
+    uniforms.uSideColor.value.set(sideColor)
+  }, [uniforms, trimMaterial, pattern, colors.primary, colors.secondary, colors.trim, sideColor])
 
   useEffect(() => {
     paintDecals(decals.front, decals.back, colors.text, name, nameStyle, number, {

@@ -6,6 +6,7 @@ export interface DesignColors {
   secondary: string
   trim: string // collar and cuffs
   text: string // name, number
+  side: string
 }
 
 export interface DesignState {
