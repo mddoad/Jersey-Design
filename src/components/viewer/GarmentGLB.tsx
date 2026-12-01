@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
+import PoloGLB from './PoloGLB'
 import { useDesignStore } from '../../store/designStore'
 import type { NameStyle, PatternId } from '../../types/design'
 import { drawNameText } from '../../lib/nameText'
@@ -221,7 +222,7 @@ function removeShoulderPiping(mesh: THREE.Mesh, upperY: number) {
 }
 
 /* ---------- component ---------- */
-export default function GarmentGLB() {
+function JerseyGLB() {
   const { scene } = useGLTF(MODEL_URL)
   const pattern = useDesignStore((s) => s.pattern)
   const colors = useDesignStore((s) => s.colors)
@@ -316,3 +317,21 @@ export default function GarmentGLB() {
 }
 
 useGLTF.preload(MODEL_URL)
+
+export default function GarmentGLB() {
+  const audience = useDesignStore((s) => s.audience)
+  const garment = useDesignStore((s) => s.garment)
+
+  // Men Polo Shirt
+  if (audience === 'men' && garment === 'polo') {
+    return <PoloGLB />
+  }
+
+  // Existing T-Shirt model
+  if (!garment || garment === 'tshirt') {
+    return <JerseyGLB />
+  }
+
+  // Models not added yet
+  return null
+}

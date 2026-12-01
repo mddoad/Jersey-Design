@@ -1,22 +1,31 @@
+
 export type PatternId = 'solid' | 'hoops' | 'stripes' | 'sash' | 'chevron' | 'split'
 export type NameStyle = 'straight' | 'curved'
+
+export type Audience = 'men' | 'women'
+export type GarmentType = 'tshirt' | 'polo' | 'hoodie' | 'sweatshirt'
 
 export interface DesignColors {
   primary: string
   secondary: string
-  trim: string // collar and cuffs
-  text: string // name, number
+  trim: string
+  text: string
   side: string
 }
 
 export interface DesignState {
   sport: string
   cut: string
+
+  // New clothing selection fields (optional for old saved designs)
+  audience?: Audience
+  garment?: GarmentType
+
   pattern: PatternId
   colors: DesignColors
-  logo: string | null // left chest logo (image as a data URL)
-  logoCenter: string | null // center chest logo
-  logoRight: string | null // right chest logo
+  logo: string | null
+  logoCenter: string | null
+  logoRight: string | null
   name: string
   nameStyle: NameStyle
   number: string
