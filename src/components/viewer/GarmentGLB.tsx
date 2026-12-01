@@ -10,6 +10,8 @@ const ROTATE_Y = 0 // set to Math.PI if the shirt faces backward
 const DECAL_SIZE = 9 // world units covered by the logo / name canvases
 const DECAL_PX = 1024
 const NAME_MAX_WIDTH = DECAL_PX * 0.44
+// Side panel area (world units): zBack/zFront = depth limits (front is +), top = where it ends
+const SIDE_PANEL = { zBack: -0.62, zFront: 0.4, top: 0.8 }
 
 // The parts of this jersey model, found by their material names.
 const BODY_PARTS = ['T-Shirt_Outside', 'T-Shirt_Inside'] // pattern + primary / secondary colors
@@ -126,16 +128,19 @@ const FRAG_COLOR = `
   else if (abs(uPattern - 5.0) < 0.5) m = band((vWPos.y - abs(vWPos.x) * 0.8) * 0.45);
   diffuseColor.rgb = mix(uC1, uC2, m);
 
-  float sidePosition = abs(vWPos.x);
-  float sideXFeather = max(fwidth(sidePosition), 0.001);
-  float sideZ = abs(vWPos.z);
-  float sideZFeather = max(fwidth(sideZ), 0.001);
-  float sideYFeather = max(fwidth(vWPos.y), 0.001);
-  float sideInner = smoothstep(1.65 - sideXFeather, 1.65 + sideXFeather, sidePosition);
-  float sideOuter = 1.0 - smoothstep(2.05 - sideXFeather, 2.05 + sideXFeather, sidePosition);
-  float sideDepth = 1.0 - smoothstep(0.55 - sideZFeather, 0.65 + sideZFeather, sideZ);
-  float sideTop = 1.0 - smoothstep(1.45 - sideYFeather, 1.45 + sideYFeather, vWPos.y);
-  float sideMask = sideInner * sideOuter * sideDepth * sideTop;
+  float sideAbsX = abs(vWPos.x);
+  float sideEdge = 0.02;
+  float sideZFeather = max(fwidth(vWPos.z), 0.004);
+  float sideYFeather = max(fwidth(vWPos.y), 0.004);
+  float sideZBack = ${SIDE_PANEL.zBack.toFixed(3)};
+  float sideZFront = ${SIDE_PANEL.zFront.toFixed(3)};
+  float sideTopY = ${SIDE_PANEL.top.toFixed(3)};
+  float sideInner = smoothstep(1.65 - sideEdge, 1.65 + sideEdge, sideAbsX);
+  float sideOuter = 1.0 - smoothstep(2.05 - sideEdge, 2.05 + sideEdge, sideAbsX);
+  float sideBack = smoothstep(sideZBack - sideZFeather, sideZBack + sideZFeather, vWPos.z);
+  float sideFront = 1.0 - smoothstep(sideZFront - sideZFeather, sideZFront + sideZFeather, vWPos.z);
+  float sideTop = 1.0 - smoothstep(sideTopY - sideYFeather, sideTopY + sideYFeather, vWPos.y);
+  float sideMask = sideInner * sideOuter * sideBack * sideFront * sideTop;
   diffuseColor.rgb = mix(diffuseColor.rgb, uSideColor, sideMask);
 
   vec4 df = texture2D(uDecalFront, vec2(vWPos.x, vWPos.y) / uDecalSize + 0.5);
@@ -163,7 +168,7 @@ function makeBodyMaterial(uniforms: Record<string, THREE.IUniform>) {
       .replace('#include <common>', '#include <common>\n' + FRAG_HEAD)
       .replace('#include <color_fragment>', FRAG_COLOR)
   }
-  mat.customProgramCacheKey = () => 'jersey-pattern-v11-side-panels'
+  mat.customProgramCacheKey = () => 'jersey-pattern-v12-side-panels'
   return mat
 }
 
