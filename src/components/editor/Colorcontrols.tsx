@@ -7,6 +7,7 @@ const FIELDS: { key: keyof DesignColors; label: string }[] = [
   { key: 'primary', label: 'Primary' },
   { key: 'secondary', label: 'Secondary (pattern)' },
   { key: 'trim', label: 'Collar and cuffs (rings)' },
+  { key: 'side', label: 'Side Panel' },
   { key: 'text', label: 'Name and number' },
 ]
 

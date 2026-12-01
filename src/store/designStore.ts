@@ -13,7 +13,7 @@ const initial: DesignState = {
   sport: 'football',
   cut: 'men',
   pattern: 'solid',
-  colors: { primary: '#7a1f2b', secondary: '#f4f4f4', trim: '#111111', text: '#f4f4f4' },
+  colors: { primary: '#7a1f2b', secondary: '#f4f4f4', trim: '#111111', text: '#f4f4f4', side: '#802631' },
   logo: null,
   logoCenter: null,
   logoRight: null,
