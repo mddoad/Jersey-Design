@@ -1,3 +1,4 @@
+
 import { Link } from 'react-router-dom'
 import { MIN_ORDER } from '../data/catalog'
 
@@ -8,14 +9,30 @@ const pageClass =
 export default function Landing() {
   return (
     <main className={pageClass}>
-      <h1 className="text-4xl font-bold tracking-tight">Design your own kit</h1>
+      <h1 className="text-4xl font-bold tracking-tight">
+        Clothing Designer
+      </h1>
+
       <p className="max-w-md text-slate-600">
-        Pick a sport, choose a cut and a color, then customize your kit in 3D. Orders start from{' '}
-        {MIN_ORDER} garments.
+        Choose your collection and design your own clothing in 3D.
+        Orders start from {MIN_ORDER} garments.
       </p>
-      <Link to="/sport" className="rounded-lg bg-[#7a1f2b] px-6 py-3 font-semibold text-white">
-        Start designing
-      </Link>
+
+      <div className="grid w-full max-w-md grid-cols-2 gap-4">
+        <Link
+          to="/clothing/men"
+          className="rounded-lg bg-[#7a1f2b] px-6 py-5 font-semibold text-white"
+        >
+          Men
+        </Link>
+
+        <Link
+          to="/clothing/women"
+          className="rounded-lg bg-[#7a1f2b] px-6 py-5 font-semibold text-white"
+        >
+          Women
+        </Link>
+      </div>
     </main>
   )
 }
