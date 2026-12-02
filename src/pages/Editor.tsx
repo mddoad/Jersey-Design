@@ -97,6 +97,56 @@ export default function Editor() {
     }
   }
 
+
+  // Show Coming Soon instead of opening an empty 3D editor.
+  const isUnavailableGarment =
+    (audience === 'women') ||
+    (audience === 'men' &&
+      garment !== 'tshirt' &&
+      garment !== 'polo')
+
+  if (isClothingRoute && isUnavailableGarment) {
+    const garmentNames: Record<string, string> = {
+      tshirt: 'T-Shirt',
+      polo: 'Polo Shirt',
+      hoodie: 'Hoodie',
+      sweatshirt: 'Sweatshirt',
+    }
+
+    return (
+      <main className="flex h-full min-h-screen items-center justify-center bg-gradient-to-b from-white to-slate-200 p-6">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-lg">
+          <div className="mb-4 text-6xl">👕</div>
+
+          <h1 className="text-3xl font-bold text-slate-900">
+            Coming Soon!
+          </h1>
+
+          <p className="mt-3 text-slate-600">
+            {audience === 'women' ? 'Women' : 'Men'}{' '}
+            {garmentNames[garment ?? ''] ?? 'Garment'} 3D model
+            is currently being prepared.
+          </p>
+
+          <Link
+            to={`/clothing/${audience ?? 'men'}`}
+            className="mt-6 inline-block rounded-lg bg-[#7a1f2b] px-6 py-3 font-semibold text-white hover:opacity-90"
+          >
+            Choose Another Garment
+          </Link>
+
+          <Link
+            to="/"
+            className="mt-4 block text-sm text-slate-500 hover:text-slate-800"
+          >
+            Back to Home
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+
   return (
     <div className="flex h-full flex-col md:flex-row">
       <div className="relative min-h-0 flex-1 bg-gradient-to-b from-white to-slate-200">
