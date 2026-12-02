@@ -1,15 +1,37 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
+import {
+  Link,
+  useParams,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import type * as THREE from 'three'
 import GarmentViewer, { type View } from '../components/viewer/GarmentViewer'
 import EditorPanel from '../components/editor/EditorPanel'
 import Button from '../components/ui/Button'
 import { COLORS } from '../data/catalog'
-import { selectDesign, useDesignStore } from '../store/designStore'
-import { useCartStore, type JerseySize } from '../store/cartStore'
-import { captureThumbnail, downloadPng } from '../lib/exportImage'
-import { isBackendEnabled, saveDesign } from '../features/saved-designs/designApi'
+import {
+  selectDesign,
+  useDesignStore,
+} from '../store/designStore'
+import {
+  useCartStore,
+  type JerseySize,
+} from '../store/cartStore'
+import {
+  captureThumbnail,
+  downloadPng,
+} from '../lib/exportImage'
+import {
+  isBackendEnabled,
+  saveDesign,
+  updateDesign,
+  loadDesign,
+  loadDesignVersions,
+  restoreDesignVersion,
+  type DesignVersion,
+} from '../features/saved-designs/designApi'
 
 export default function Editor() {
   const {
@@ -20,7 +42,9 @@ export default function Editor() {
     garment,
   } = useParams()
 
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+
   const update = useDesignStore((s) => s.update)
   const setColor = useDesignStore((s) => s.setColor)
   const addItem = useCartStore((s) => s.addItem)
@@ -30,10 +54,25 @@ export default function Editor() {
     (audience === 'men' || audience === 'women') &&
     ['tshirt', 'polo', 'hoodie', 'sweatshirt'].includes(garment ?? '')
 
+  // Share code is retained when opening a shared design.
+  const [shareCode, setShareCode] = useState(
+    searchParams.get('share')?.toUpperCase() ?? '',
+  )
+
   const [view, setView] = useState<View>('front')
   const [autoRotate, setAutoRotate] = useState(false)
   const [message, setMessage] = useState('')
   const [shareUrl, setShareUrl] = useState('')
+  const [isUpdating, setIsUpdating] = useState(false)
+
+  const [isLoadingSharedDesign, setIsLoadingSharedDesign] = useState(
+    Boolean(searchParams.get('share')),
+  )
+  const [sharedLoadError, setSharedLoadError] = useState('')
+
+  const [versions, setVersions] = useState<DesignVersion[]>([])
+  const [showHistory, setShowHistory] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const [toast, setToast] = useState<{
     visible: boolean
@@ -46,6 +85,71 @@ export default function Editor() {
   const glRef = useRef<THREE.WebGLRenderer | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // Keep the share code synchronized with the URL.
+  useEffect(() => {
+    const code = searchParams.get('share')?.toUpperCase() ?? ''
+    setShareCode(code)
+
+    if (code) {
+      setShareUrl(`${window.location.origin}/#/d/${code}`)
+    }
+  }, [searchParams])
+
+  // Load the latest shared design from Supabase.
+  // This also runs again when the page is refreshed.
+  useEffect(() => {
+    if (!shareCode) {
+      setIsLoadingSharedDesign(false)
+      return
+    }
+
+    let cancelled = false
+
+    async function loadSharedDesign() {
+      setIsLoadingSharedDesign(true)
+      setSharedLoadError('')
+
+      try {
+        if (!isBackendEnabled) {
+          throw new Error('Backend is not configured.')
+       }
+
+      const design = await loadDesign(shareCode)
+
+      if (!design) {
+        throw new Error('Shared design not found.')
+      }
+
+      if (cancelled) return
+
+      // Replace the default design with the latest saved design.
+      update(design)
+
+      setShareUrl(`${window.location.origin}/#/d/${shareCode}`)
+    } catch (error) {
+      console.error('Shared design loading error:', error)
+
+      if (!cancelled) {
+        setSharedLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Could not load the shared design.',
+        )
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoadingSharedDesign(false)
+      }
+    }
+  }
+
+  loadSharedDesign()
+
+  return () => {
+    cancelled = true
+  }
+}, [shareCode, update])
+
   // Apply the choices from the URL to the design.
   useEffect(() => {
     if (isClothingRoute) {
@@ -56,7 +160,6 @@ export default function Editor() {
         garment: garment as 'tshirt' | 'polo' | 'hoodie' | 'sweatshirt',
       })
     } else {
-      // Preserve the old sport routes and clear clothing-only selections.
       update({
         sport,
         cut,
@@ -67,7 +170,16 @@ export default function Editor() {
 
     const preset = COLORS.find((c) => c.id === color)
     if (preset) setColor('primary', preset.hex)
-  }, [sport, cut, color, audience, garment, isClothingRoute, update, setColor])
+  }, [
+    sport,
+    cut,
+    color,
+    audience,
+    garment,
+    isClothingRoute,
+    update,
+    setColor,
+  ])
 
   const currentDesign = () => selectDesign(useDesignStore.getState())
 
@@ -81,6 +193,31 @@ export default function Editor() {
       4000,
     )
   }, [])
+
+  // Load version history for the current shared design.
+  const refreshHistory = useCallback(async (code: string) => {
+    if (!code) return
+
+    setHistoryLoading(true)
+
+    try {
+      const history = await loadDesignVersions(code)
+      setVersions(history)
+    } catch (error) {
+      console.error('Version history error:', error)
+      setMessage('Could not load version history.')
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (shareCode && isBackendEnabled) {
+      refreshHistory(shareCode)
+    } else {
+      setVersions([])
+    }
+  }, [shareCode, refreshHistory])
 
   // Add the current design to cart.
   const handleAddToCart = (size: JerseySize, quantity: number) => {
@@ -96,15 +233,36 @@ export default function Editor() {
     showToast(`Added ${quantity}× size ${size} to cart`)
   }
 
-  // Save design and generate its share link.
+  // Save a new design or update an existing shared design.
   const handleSave = async () => {
     try {
-      const code = await saveDesign(currentDesign())
-      const url = `${window.location.origin}/#/d/${code}`
+      if (shareCode) {
+        setIsUpdating(true)
 
-      setShareUrl(url)
-      setMessage('Design saved successfully!')
-      showToast('Design saved successfully!')
+        await updateDesign(shareCode, currentDesign())
+
+        setMessage('Design updated successfully!')
+        showToast('Shared design updated!')
+
+        await refreshHistory(shareCode)
+      } else {
+        const code = await saveDesign(currentDesign())
+        const url = `${window.location.origin}/#/d/${code}`
+
+        setShareCode(code)
+        setShareUrl(url)
+
+        // Keep the share code in the URL for future updates.
+        const nextUrl = new URL(window.location.href)
+        nextUrl.hash = `#/d/${code}`
+        window.history.replaceState(null, '', nextUrl)
+
+        // Navigate to the shared design route.
+        navigate(`/d/${code}`, { replace: true })
+
+        setMessage('Design saved successfully!')
+        showToast('Design saved successfully!')
+      }
     } catch (error) {
       console.error('Save design error:', error)
 
@@ -113,6 +271,8 @@ export default function Editor() {
           ? error.message
           : 'Could not save the design.',
       )
+    } finally {
+      setIsUpdating(false)
     }
   }
 
@@ -129,12 +289,86 @@ export default function Editor() {
     }
   }
 
+  // Restore an earlier version as a new latest version.
+  const handleRestoreVersion = async (version: DesignVersion) => {
+    if (!shareCode) return
+
+    const confirmed = window.confirm(
+      `Restore Version ${version.version_number}? Your current design will be saved as an earlier version.`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setIsUpdating(true)
+
+      await restoreDesignVersion(shareCode, version.id)
+
+      const restoredDesign = await loadDesign(shareCode)
+
+      if (!restoredDesign) {
+        throw new Error('Could not load the restored design.')
+      }
+
+      update(restoredDesign)
+
+      setMessage(`Version ${version.version_number} restored successfully!`)
+      showToast('Previous version restored!')
+
+      await refreshHistory(shareCode)
+      setShowHistory(false)
+    } catch (error) {
+      console.error('Restore version error:', error)
+
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not restore this version.',
+      )
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
   // Show Coming Soon instead of opening an empty 3D editor.
   const isUnavailableGarment =
     audience === 'women' ||
     (audience === 'men' &&
       garment !== 'tshirt' &&
       garment !== 'polo')
+
+if (shareCode && isLoadingSharedDesign) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50">
+      <p className="text-lg font-medium text-slate-600">
+        Loading shared design...
+      </p>
+    </main>
+  )
+}
+
+if (shareCode && sharedLoadError) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+      <div className="text-center">
+        <h1 className="text-xl font-bold text-slate-900">
+          Could not load shared design
+        </h1>
+
+        <p className="mt-2 text-slate-600">
+          {sharedLoadError}
+        </p>
+
+        <Link
+          to="/"
+          className="mt-5 inline-block rounded-lg bg-[#7a1f2b] px-5 py-3 text-white"
+        >
+          Back to Home
+        </Link>
+      </div>
+    </main>
+  )
+}
 
   if (isClothingRoute && isUnavailableGarment) {
     const garmentNames: Record<string, string> = {
@@ -197,23 +431,7 @@ export default function Editor() {
           to="/cart"
           className="absolute right-3 top-3 flex items-center gap-1 text-sm font-medium text-slate-800"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="9" cy="21" r="1" />
-            <circle cx="20" cy="21" r="1" />
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-          </svg>
-
           Cart
-
           {cartCount > 0 && (
             <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-xs font-bold text-white">
               {cartCount}
@@ -223,21 +441,7 @@ export default function Editor() {
 
         {/* Toast notification */}
         {toast.visible && (
-          <div className="absolute left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 shadow-lg animate-in fade-in slide-in-from-top-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5 text-green-600"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-
+          <div className="absolute left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 shadow-lg">
             <span className="text-sm font-medium text-green-800">
               {toast.text}
             </span>
@@ -272,14 +476,90 @@ export default function Editor() {
           >
             Auto-rotate
           </Button>
+
+          {shareCode && (
+            <Button
+              variant="secondary"
+              onClick={() => setShowHistory(true)}
+            >
+              Version History ({versions.length})
+            </Button>
+          )}
         </div>
+
+        {/* Version History Panel */}
+        {showHistory && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+            <div className="max-h-[85%] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Version History
+                </h2>
+
+                <button
+                  onClick={() => setShowHistory(false)}
+                  className="rounded-lg px-3 py-1 text-slate-500 hover:bg-slate-100"
+                >
+                  Close
+                </button>
+              </div>
+
+              {historyLoading ? (
+                <p className="py-6 text-center text-sm text-slate-500">
+                  Loading versions...
+                </p>
+              ) : versions.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-500">
+                  No version history found.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {versions.map((version, index) => (
+                    <div
+                      key={version.id}
+                      className="rounded-xl border border-slate-200 p-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="font-semibold text-slate-900">
+                          Version {version.version_number}
+                        </p>
+
+                        {index === 0 && (
+                          <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
+                            Latest
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        {new Date(version.created_at).toLocaleString()}
+                      </p>
+
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleRestoreVersion(version)}
+                        disabled={isUpdating || index === 0}
+                      >
+                        {index === 0 ? 'Current Version' : 'Restore this version'}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <EditorPanel
         onAddToCart={handleAddToCart}
         onDownload={() => glRef.current && downloadPng(glRef.current)}
         onSave={isBackendEnabled ? handleSave : undefined}
-        message={message}
+        message={
+          isUpdating
+            ? 'Updating design...'
+            : message
+        }
         shareUrl={shareUrl}
         onCopyLink={handleCopyLink}
       />
