@@ -33,7 +33,12 @@ export default function Editor() {
   const [view, setView] = useState<View>('front')
   const [autoRotate, setAutoRotate] = useState(false)
   const [message, setMessage] = useState('')
-  const [toast, setToast] = useState<{ visible: boolean; text: string }>({
+  const [shareUrl, setShareUrl] = useState('')
+
+  const [toast, setToast] = useState<{
+    visible: boolean
+    text: string
+  }>({
     visible: false,
     text: '',
   })
@@ -68,13 +73,16 @@ export default function Editor() {
 
   const showToast = useCallback((text: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current)
+
     setToast({ visible: true, text })
+
     toastTimer.current = setTimeout(
       () => setToast({ visible: false, text: '' }),
       4000,
     )
   }, [])
 
+  // Add the current design to cart.
   const handleAddToCart = (size: JerseySize, quantity: number) => {
     if (!glRef.current) return
 
@@ -88,19 +96,42 @@ export default function Editor() {
     showToast(`Added ${quantity}× size ${size} to cart`)
   }
 
+  // Save design and generate its share link.
   const handleSave = async () => {
     try {
       const code = await saveDesign(currentDesign())
-      setMessage(`Saved! Share this link: ${location.origin}/#/d/${code}`)
-    } catch {
-      setMessage('Could not save the design. Check your Supabase settings.')
+      const url = `${window.location.origin}/#/d/${code}`
+
+      setShareUrl(url)
+      setMessage('Design saved successfully!')
+      showToast('Design saved successfully!')
+    } catch (error) {
+      console.error('Save design error:', error)
+
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not save the design.',
+      )
     }
   }
 
+  // Copy the generated share link.
+  const handleCopyLink = async () => {
+    if (!shareUrl) return
+
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      showToast('Share link copied successfully!')
+    } catch (error) {
+      console.error('Copy link error:', error)
+      setMessage('Could not copy the link. Please copy it manually.')
+    }
+  }
 
   // Show Coming Soon instead of opening an empty 3D editor.
   const isUnavailableGarment =
-    (audience === 'women') ||
+    audience === 'women' ||
     (audience === 'men' &&
       garment !== 'tshirt' &&
       garment !== 'polo')
@@ -146,7 +177,6 @@ export default function Editor() {
     )
   }
 
-
   return (
     <div className="flex h-full flex-col md:flex-row">
       <div className="relative min-h-0 flex-1 bg-gradient-to-b from-white to-slate-200">
@@ -167,12 +197,23 @@ export default function Editor() {
           to="/cart"
           className="absolute right-3 top-3 flex items-center gap-1 text-sm font-medium text-slate-800"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <circle cx="9" cy="21" r="1" />
             <circle cx="20" cy="21" r="1" />
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
           </svg>
+
           Cart
+
           {cartCount > 0 && (
             <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-xs font-bold text-white">
               {cartCount}
@@ -183,11 +224,24 @@ export default function Editor() {
         {/* Toast notification */}
         {toast.visible && (
           <div className="absolute left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 shadow-lg animate-in fade-in slide-in-from-top-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5 text-green-600"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
-            <span className="text-sm font-medium text-green-800">{toast.text}</span>
+
+            <span className="text-sm font-medium text-green-800">
+              {toast.text}
+            </span>
+
             <button
               onClick={() => navigate('/cart')}
               className="ml-1 rounded-lg bg-[#7a1f2b] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
@@ -204,12 +258,14 @@ export default function Editor() {
           >
             Front
           </Button>
+
           <Button
             variant={view === 'back' ? 'primary' : 'secondary'}
             onClick={() => setView('back')}
           >
             Back
           </Button>
+
           <Button
             variant={autoRotate ? 'primary' : 'secondary'}
             onClick={() => setAutoRotate((v) => !v)}
@@ -224,6 +280,8 @@ export default function Editor() {
         onDownload={() => glRef.current && downloadPng(glRef.current)}
         onSave={isBackendEnabled ? handleSave : undefined}
         message={message}
+        shareUrl={shareUrl}
+        onCopyLink={handleCopyLink}
       />
     </div>
   )
