@@ -9,15 +9,24 @@ import { JERSEY_SIZES, type JerseySize } from '../../store/cartStore'
 interface Props {
   onAddToCart: (size: JerseySize, quantity: number) => void
   onDownload: () => void
-  onSave?: () => void // only passed when the backend is configured
+  onSave?: () => void
   message: string
+  shareUrl?: string
+  onCopyLink?: () => void
 }
 
 const panelClass =
   'h-[45%] w-full overflow-y-auto overflow-x-hidden border-t border-slate-200 bg-white p-4 ' +
   'md:h-full md:w-[340px] md:border-l md:border-t-0'
 
-export default function EditorPanel({ onAddToCart, onDownload, onSave, message }: Props) {
+export default function EditorPanel({
+  onAddToCart,
+  onDownload,
+  onSave,
+  message,
+  shareUrl,
+  onCopyLink,
+}: Props) {
   const [size, setSize] = useState<JerseySize>('M')
   const [quantity, setQuantity] = useState(1)
 
@@ -82,6 +91,27 @@ export default function EditorPanel({ onAddToCart, onDownload, onSave, message }
         {onSave && <Button onClick={onSave}>Save and get share code</Button>}
         <Button onClick={onDownload}>Download preview PNG</Button>
       </div>
+      {shareUrl && (
+  <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3">
+    <p className="mb-2 text-sm font-semibold text-green-800">
+      Design saved successfully!
+    </p>
+
+    <div className="flex gap-2">
+      <input
+        type="text"
+        readOnly
+        value={shareUrl}
+        className="min-w-0 flex-1 rounded-lg border border-green-200 bg-white px-2 py-2 text-xs"
+        aria-label="Share link"
+      />
+
+      <Button variant="primary" onClick={onCopyLink}>
+        Copy Link
+      </Button>
+    </div>
+  </div>
+)}
       {message && <p className="mt-3 text-sm text-slate-600">{message}</p>}
     </aside>
   )

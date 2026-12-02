@@ -8,10 +8,28 @@ function formatPrice(cents: number): string {
   return `৳${(cents / 100).toLocaleString('en-BD', { minimumFractionDigits: 2 })}`
 }
 
+function getGarmentLabel(design: CartItem['design']): string {
+  if (!design.garment) {
+    return `${design.sport} — ${design.cut}`
+  }
+
+  const audience =
+    design.audience === 'women' ? 'Women' : 'Men'
+
+  const garments: Record<string, string> = {
+    tshirt: 'T-Shirt',
+    polo: 'Polo Shirt',
+    hoodie: 'Hoodie',
+    sweatshirt: 'Sweatshirt',
+  }
+
+  return `${audience} — ${garments[design.garment] ?? design.garment}`
+}
+
 function buildMailto(items: CartItem[]): string {
   const lines = items.map(
     (i, n) =>
-      `${n + 1}. ${i.design.sport} / ${i.design.cut} / Size ${i.size} / ${i.design.pattern} / ` +
+      `${n + 1}. ${getGarmentLabel(i.design)} / Size ${i.size} / ${i.design.pattern} / ` +
       `primary ${i.design.colors.primary} / name "${i.design.name}" #${i.design.number} / quantity ${i.quantity}`,
   )
   const body = `Hello, I would like a quote for:\n\n${lines.join('\n')}\n\nTotal garments: ${items.reduce((s, i) => s + i.quantity, 0)}`
@@ -37,8 +55,8 @@ function CartItemRow({ item }: { item: CartItem }) {
 
       {/* Details */}
       <div className="flex-1 space-y-1 text-sm">
-        <p className="font-semibold capitalize text-slate-900">
-          {item.design.sport} — {item.design.cut}
+        <p className="font-semibold text-slate-900">
+          {getGarmentLabel(item.design)}
         </p>
         <p className="text-slate-500">
           Pattern: <span className="capitalize">{item.design.pattern}</span>
@@ -147,8 +165,8 @@ export default function CartPage() {
 
   return (
     <main className="mx-auto h-full max-w-3xl overflow-y-auto p-6">
-      <Link to="/sport" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
-        &larr; Design another jersey
+      <Link to="/clothing" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
+        &larr; Design another garment
       </Link>
       <h1 className="mb-1 mt-2 text-2xl font-bold">Your Cart</h1>
       <p className="mb-4 text-sm text-slate-500">
@@ -162,7 +180,7 @@ export default function CartPage() {
           <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <p className="text-slate-500">Nothing here yet</p>
           <Link
-            to="/sport"
+            to="/clothing"
             className="rounded-lg bg-[#7a1f2b] px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
             Start designing
@@ -186,7 +204,7 @@ export default function CartPage() {
                   {total} garments · {formatPrice(total * UNIT_PRICE_CENTS)}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {formatPrice(UNIT_PRICE_CENTS)} per jersey
+                  {formatPrice(UNIT_PRICE_CENTS)} per garment
                 </p>
                 {!enough && (
                   <p className="mt-1 text-sm text-red-600">
