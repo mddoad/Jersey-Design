@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import * as THREE from 'three'
-import { useGLTF } from '@react-three/drei'
+import { Html, useGLTF } from '@react-three/drei'
 import PoloGLB from './PoloGLB'
 import { useDesignStore } from '../../store/designStore'
 import type { NameStyle, PatternId } from '../../types/design'
@@ -318,20 +319,64 @@ function JerseyGLB() {
 
 useGLTF.preload(MODEL_URL)
 
+
 export default function GarmentGLB() {
   const audience = useDesignStore((s) => s.audience)
   const garment = useDesignStore((s) => s.garment)
+
+  // Existing old sport routes
+  if (!garment) {
+    return <JerseyGLB />
+  }
+
+  // Men T-Shirt
+  if (audience === 'men' && garment === 'tshirt') {
+    return <JerseyGLB />
+  }
 
   // Men Polo Shirt
   if (audience === 'men' && garment === 'polo') {
     return <PoloGLB />
   }
 
-  // Existing T-Shirt model
-  if (!garment || garment === 'tshirt') {
-    return <JerseyGLB />
+  // All models not available yet
+  const garmentNames: Record<string, string> = {
+    tshirt: 'T-Shirt',
+    polo: 'Polo Shirt',
+    hoodie: 'Hoodie',
+    sweatshirt: 'Sweatshirt',
   }
 
-  // Models not added yet
-  return null
+  const garmentName = garmentNames[garment] ?? 'Garment'
+
+  return (
+    <group>
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[0.01, 0.01, 0.01]} />
+        <meshBasicMaterial transparent opacity={0} />
+      </mesh>
+
+      <Html center>
+        <div className="w-72 rounded-2xl bg-white p-6 text-center shadow-xl">
+          <div className="mb-3 text-4xl">👕</div>
+
+          <h2 className="text-xl font-bold text-slate-900">
+            Coming Soon!
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-600">
+            {audience === 'women' ? 'Women' : 'Men'} {garmentName} 3D model
+            is currently being prepared.
+          </p>
+
+          <Link
+            to={`/clothing/${audience ?? 'men'}`}
+            className="mt-5 inline-block rounded-lg bg-[#7a1f2b] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            Choose another garment
+          </Link>
+        </div>
+      </Html>
+    </group>
+  )
 }
