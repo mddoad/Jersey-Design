@@ -1,5 +1,18 @@
 
-export type PatternId = 'solid' | 'hoops' | 'stripes' | 'sash' | 'chevron' | 'split'
+export type PatternId =
+  | 'solid'
+  | 'hoops'
+  | 'stripes'
+  | 'sash'
+  | 'chevron'
+  | 'split'
+
+export type PoloPatternId =
+  | 'classic-solid'
+  | 'two-tone'
+  | 'contrast-panels'
+  | 'horizontal-blocks'
+
 export type NameStyle = 'straight' | 'curved'
 
 export type Audience = 'men' | 'women'
@@ -11,17 +24,27 @@ export interface DesignColors {
   trim: string
   text: string
   side: string
+
+  poloFront: string
+  poloBack: string
+  poloUpper: string
+  poloLower: string
+  poloCollar: string
+  poloButton: string
+  poloPocket: string
+  poloPlacket: string
+  poloSide: string
 }
 
 export interface DesignState {
   sport: string
   cut: string
-
-  // New clothing selection fields (optional for old saved designs)
   audience?: Audience
   garment?: GarmentType
 
   pattern: PatternId
+  poloPattern?: PoloPatternId
+
   colors: DesignColors
   logo: string | null
   logoCenter: string | null

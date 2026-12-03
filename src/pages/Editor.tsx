@@ -54,7 +54,7 @@ export default function Editor() {
     (audience === 'men' || audience === 'women') &&
     ['tshirt', 'polo', 'hoodie', 'sweatshirt'].includes(garment ?? '')
 
-  // Share code is retained when opening a shared design.
+  // Shared design code
   const [shareCode, setShareCode] = useState(
     searchParams.get('share')?.toUpperCase() ?? '',
   )
@@ -65,15 +65,21 @@ export default function Editor() {
   const [shareUrl, setShareUrl] = useState('')
   const [isUpdating, setIsUpdating] = useState(false)
 
+  // Shared design loading
   const [isLoadingSharedDesign, setIsLoadingSharedDesign] = useState(
     Boolean(searchParams.get('share')),
   )
   const [sharedLoadError, setSharedLoadError] = useState('')
 
+  // Share link visibility
+  const [showShareLink, setShowShareLink] = useState(false)
+
+  // Version history
   const [versions, setVersions] = useState<DesignVersion[]>([])
   const [showHistory, setShowHistory] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
 
+  // Toast
   const [toast, setToast] = useState<{
     visible: boolean
     text: string
@@ -88,6 +94,7 @@ export default function Editor() {
   // Keep the share code synchronized with the URL.
   useEffect(() => {
     const code = searchParams.get('share')?.toUpperCase() ?? ''
+
     setShareCode(code)
 
     if (code) {
@@ -96,7 +103,7 @@ export default function Editor() {
   }, [searchParams])
 
   // Load the latest shared design from Supabase.
-  // This also runs again when the page is refreshed.
+  // This also runs when the shared page is refreshed.
   useEffect(() => {
     if (!shareCode) {
       setIsLoadingSharedDesign(false)
@@ -112,43 +119,42 @@ export default function Editor() {
       try {
         if (!isBackendEnabled) {
           throw new Error('Backend is not configured.')
-       }
+        }
 
-      const design = await loadDesign(shareCode)
+        const design = await loadDesign(shareCode)
 
-      if (!design) {
-        throw new Error('Shared design not found.')
-      }
+        if (!design) {
+          throw new Error('Shared design not found.')
+        }
 
-      if (cancelled) return
+        if (cancelled) return
 
-      // Replace the default design with the latest saved design.
-      update(design)
+        update(design)
 
-      setShareUrl(`${window.location.origin}/#/d/${shareCode}`)
-    } catch (error) {
-      console.error('Shared design loading error:', error)
+        setShareUrl(`${window.location.origin}/#/d/${shareCode}`)
+      } catch (error) {
+        console.error('Shared design loading error:', error)
 
-      if (!cancelled) {
-        setSharedLoadError(
-          error instanceof Error
-            ? error.message
-            : 'Could not load the shared design.',
-        )
-      }
-    } finally {
-      if (!cancelled) {
-        setIsLoadingSharedDesign(false)
+        if (!cancelled) {
+          setSharedLoadError(
+            error instanceof Error
+              ? error.message
+              : 'Could not load the shared design.',
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingSharedDesign(false)
+        }
       }
     }
-  }
 
-  loadSharedDesign()
+    loadSharedDesign()
 
-  return () => {
-    cancelled = true
-  }
-}, [shareCode, update])
+    return () => {
+      cancelled = true
+    }
+  }, [shareCode, update])
 
   // Apply the choices from the URL to the design.
   useEffect(() => {
@@ -181,7 +187,8 @@ export default function Editor() {
     setColor,
   ])
 
-  const currentDesign = () => selectDesign(useDesignStore.getState())
+  const currentDesign = () =>
+    selectDesign(useDesignStore.getState())
 
   const showToast = useCallback((text: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current)
@@ -235,17 +242,22 @@ export default function Editor() {
 
   // Save a new design or update an existing shared design.
   const handleSave = async () => {
+    if (isUpdating || isLoadingSharedDesign) return
+
+    setIsUpdating(true)
+    setShowShareLink(false)
+
     try {
       if (shareCode) {
-        setIsUpdating(true)
-
+        // Update existing shared design.
         await updateDesign(shareCode, currentDesign())
 
         setMessage('Design updated successfully!')
-        showToast('Shared design updated!')
+        showToast('Design updated successfully!')
 
         await refreshHistory(shareCode)
       } else {
+        // Save a new design and generate its share code.
         const code = await saveDesign(currentDesign())
         const url = `${window.location.origin}/#/d/${code}`
 
@@ -257,7 +269,7 @@ export default function Editor() {
         nextUrl.hash = `#/d/${code}`
         window.history.replaceState(null, '', nextUrl)
 
-        // Navigate to the shared design route.
+        // Navigate through the shared design route.
         navigate(`/d/${code}`, { replace: true })
 
         setMessage('Design saved successfully!')
@@ -276,6 +288,17 @@ export default function Editor() {
     }
   }
 
+  // Show the share link only when Get Link is clicked.
+  const handleGetLink = () => {
+    if (!shareCode || !shareUrl) {
+      setMessage('Please save your design first.')
+      return
+    }
+
+    setShowShareLink(true)
+    setMessage('')
+  }
+
   // Copy the generated share link.
   const handleCopyLink = async () => {
     if (!shareUrl) return
@@ -291,7 +314,7 @@ export default function Editor() {
 
   // Restore an earlier version as a new latest version.
   const handleRestoreVersion = async (version: DesignVersion) => {
-    if (!shareCode) return
+    if (!shareCode || isUpdating) return
 
     const confirmed = window.confirm(
       `Restore Version ${version.version_number}? Your current design will be saved as an earlier version.`,
@@ -330,45 +353,47 @@ export default function Editor() {
     }
   }
 
+  // Show loading screen while shared design is loading.
+  if (shareCode && isLoadingSharedDesign) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+        <p className="text-lg font-medium text-slate-600">
+          Loading shared design...
+        </p>
+      </main>
+    )
+  }
+
+  // Show error if shared design cannot be loaded.
+  if (shareCode && sharedLoadError) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="text-center">
+          <h1 className="text-xl font-bold text-slate-900">
+            Could not load shared design
+          </h1>
+
+          <p className="mt-2 text-slate-600">
+            {sharedLoadError}
+          </p>
+
+          <Link
+            to="/"
+            className="mt-5 inline-block rounded-lg bg-[#7a1f2b] px-5 py-3 text-white"
+          >
+            Back to Home
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
   // Show Coming Soon instead of opening an empty 3D editor.
   const isUnavailableGarment =
     audience === 'women' ||
     (audience === 'men' &&
       garment !== 'tshirt' &&
       garment !== 'polo')
-
-if (shareCode && isLoadingSharedDesign) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50">
-      <p className="text-lg font-medium text-slate-600">
-        Loading shared design...
-      </p>
-    </main>
-  )
-}
-
-if (shareCode && sharedLoadError) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="text-center">
-        <h1 className="text-xl font-bold text-slate-900">
-          Could not load shared design
-        </h1>
-
-        <p className="mt-2 text-slate-600">
-          {sharedLoadError}
-        </p>
-
-        <Link
-          to="/"
-          className="mt-5 inline-block rounded-lg bg-[#7a1f2b] px-5 py-3 text-white"
-        >
-          Back to Home
-        </Link>
-      </div>
-    </main>
-  )
-}
 
   if (isClothingRoute && isUnavailableGarment) {
     const garmentNames: Record<string, string> = {
@@ -447,14 +472,19 @@ if (shareCode && sharedLoadError) {
             </span>
 
             <button
-              onClick={() => navigate('/cart')}
+              onClick={() => {
+                if (!glRef.current) return
+
+                handleAddToCart('M', 1)
+              }}
               className="ml-1 rounded-lg bg-[#7a1f2b] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
             >
-              View Cart
+              Add to Cart
             </button>
           </div>
         )}
 
+        {/* Viewer controls */}
         <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
           <Button
             variant={view === 'front' ? 'primary' : 'secondary'}
@@ -483,6 +513,16 @@ if (shareCode && sharedLoadError) {
               onClick={() => setShowHistory(true)}
             >
               Version History ({versions.length})
+            </Button>
+          )}
+
+          {isBackendEnabled && (
+            <Button
+              variant="primary"
+              onClick={handleSave}
+              disabled={isUpdating || isLoadingSharedDesign}
+            >
+              {isUpdating ? 'Saving...' : 'Save'}
             </Button>
           )}
         </div>
@@ -540,7 +580,9 @@ if (shareCode && sharedLoadError) {
                         onClick={() => handleRestoreVersion(version)}
                         disabled={isUpdating || index === 0}
                       >
-                        {index === 0 ? 'Current Version' : 'Restore this version'}
+                        {index === 0
+                          ? 'Current Version'
+                          : 'Restore this version'}
                       </Button>
                     </div>
                   ))}
@@ -553,14 +595,17 @@ if (shareCode && sharedLoadError) {
 
       <EditorPanel
         onAddToCart={handleAddToCart}
-        onDownload={() => glRef.current && downloadPng(glRef.current)}
-        onSave={isBackendEnabled ? handleSave : undefined}
+        onDownload={() =>
+          glRef.current && downloadPng(glRef.current)
+        }
+        onGetLink={isBackendEnabled ? handleGetLink : undefined}
         message={
           isUpdating
-            ? 'Updating design...'
+            ? 'Saving design...'
             : message
         }
         shareUrl={shareUrl}
+        showShareLink={showShareLink}
         onCopyLink={handleCopyLink}
       />
     </div>
