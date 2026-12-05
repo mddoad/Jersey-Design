@@ -13,6 +13,12 @@ export type PoloPatternId =
   | 'contrast-panels'
   | 'horizontal-blocks'
 
+  export type HoodiePatternId =
+  | 'solid'
+  | 'two-tone'
+  | 'contrast'
+  | 'color-block'
+
 export type NameStyle = 'straight' | 'curved'
 
 export type Audience = 'men' | 'women'
@@ -34,6 +40,14 @@ export interface DesignColors {
   poloPocket: string
   poloPlacket: string
   poloSide: string
+
+  hoodieBody: string
+  hoodieBack: string
+  hoodieHood: string
+  hoodieSleeve: string
+  hoodiePocket: string
+  hoodieCuff: string
+  hoodieDrawstring: string
 }
 
 export interface DesignState {
@@ -44,6 +58,7 @@ export interface DesignState {
 
   pattern: PatternId
   poloPattern?: PoloPatternId
+  hoodiePattern?: HoodiePatternId
 
   colors: DesignColors
   logo: string | null
