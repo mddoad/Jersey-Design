@@ -25,6 +25,8 @@ interface HoodieColors {
   pocket: string
 }
 
+type HoodiePattern = 'solid' | 'custom' | 'color-block'
+
 interface ComponentInfo {
   vertices: number[]
   min: THREE.Vector3
@@ -490,7 +492,12 @@ function classifyGarment(meshes: MeshData[]) {
 function applyHoodieColors(
   model: THREE.Group,
   colors: HoodieColors,
+  pattern: HoodiePattern,
 ) {
+  // SOLID: one selected body colour is applied to every garment part.
+  // CUSTOM: each garment part keeps its own independently selected colour.
+  // COLOR BLOCK: upper torso uses Back Body colour; lower torso uses Front Body colour.
+  const solidColor = new THREE.Color(colors.front)
   const partColors: THREE.Color[] = []
   partColors[PART.front] = new THREE.Color(colors.front)
   partColors[PART.back] = new THREE.Color(colors.back)
@@ -498,6 +505,8 @@ function applyHoodieColors(
   partColors[PART.sleeve] = new THREE.Color(colors.sleeve)
   partColors[PART.cuff] = new THREE.Color(colors.cuff)
   partColors[PART.pocket] = new THREE.Color(colors.pocket)
+
+  const colorBlockTop = new THREE.Color(colors.back)
 
   model.traverse((object) => {
     const mesh = object as THREE.Mesh
@@ -520,9 +529,33 @@ function applyHoodieColors(
     }
 
     const array = colorAttr.array as Float32Array
+    const positions = geometry.getAttribute('position')
+
+    // Find the torso's vertical range on this mesh. It lets Color Block
+    // divide only the front/back body panels, never sleeves or hood.
+    let torsoMinY = Infinity
+    let torsoMaxY = -Infinity
+    if (pattern === 'color-block') {
+      for (let i = 0; i < parts.count; i++) {
+        const partId = parts.getX(i)
+        if (partId !== PART.front && partId !== PART.back) continue
+        const y = positions.getY(i)
+        torsoMinY = Math.min(torsoMinY, y)
+        torsoMaxY = Math.max(torsoMaxY, y)
+      }
+    }
+    const blockThreshold = torsoMinY + (torsoMaxY - torsoMinY) * 0.68
 
     for (let i = 0; i < parts.count; i++) {
-      const color = partColors[parts.getX(i)]
+      const partId = parts.getX(i)
+      let color = pattern === 'solid'
+        ? solidColor
+        : partColors[partId]
+
+      // Keep vertex colours on the lower/body colour. The shader applies
+      // the upper colour per pixel at the exact horizontal Y threshold,
+      // avoiding triangle-interpolation artefacts along the boundary.
+
       const offset = i * 3
       array[offset] = color.r
       array[offset + 1] = color.g
@@ -544,6 +577,52 @@ function applyHoodieColors(
       material.vertexColors = true
       material.roughness = 0.9
       material.metalness = 0
+
+      // Apply Color Block at fragment level so its dividing line is straight
+      // instead of being interpolated across the hoodie mesh triangles.
+      const hoodieUniforms = (material.userData.hoodieColorBlockUniforms ??= {
+        enabled: { value: false },
+        threshold: { value: 0 },
+        topColor: { value: new THREE.Color(colors.back) },
+      })
+      hoodieUniforms.enabled.value = pattern === 'color-block'
+      hoodieUniforms.threshold.value = blockThreshold
+      hoodieUniforms.topColor.value.copy(colorBlockTop)
+
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.hoodieColorBlockEnabled = hoodieUniforms.enabled
+        shader.uniforms.hoodieColorBlockThreshold = hoodieUniforms.threshold
+        shader.uniforms.hoodieColorBlockTop = hoodieUniforms.topColor
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          `#include <common>
+attribute float hoodiePart;
+varying float vHoodieY;
+varying float vHoodiePart;`,
+        )
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vHoodieY = position.y;
+vHoodiePart = hoodiePart;`,
+        )
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <common>',
+          `#include <common>
+uniform bool hoodieColorBlockEnabled;
+uniform float hoodieColorBlockThreshold;
+uniform vec3 hoodieColorBlockTop;
+varying float vHoodieY;
+varying float vHoodiePart;`,
+        )
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+if (hoodieColorBlockEnabled && vHoodieY >= hoodieColorBlockThreshold && (vHoodiePart < 0.5 || (vHoodiePart > 0.5 && vHoodiePart < 1.5))) { diffuseColor.rgb = hoodieColorBlockTop; }`,
+        )
+      }
+      material.customProgramCacheKey = () => 'hoodie-color-block-boundary-v1'
       material.needsUpdate = true
     })
   })
@@ -562,6 +641,9 @@ export default function HoodieGLB() {
   const hoodieSleeve = useDesignStore((s) => s.colors.hoodieSleeve)
   const hoodieCuff = useDesignStore((s) => s.colors.hoodieCuff)
   const hoodiePocket = useDesignStore((s) => s.colors.hoodiePocket)
+  const hoodiePattern = useDesignStore(
+    (s) => s.hoodiePattern ?? 'solid',
+  )
 
   const model = useMemo(() => {
     const clonedModel = scene.clone(true)
@@ -637,7 +719,7 @@ export default function HoodieGLB() {
       sleeve: hoodieSleeve,
       cuff: hoodieCuff,
       pocket: hoodiePocket,
-    })
+    }, hoodiePattern)
   }, [
     model,
     hoodieBody,
@@ -646,6 +728,7 @@ export default function HoodieGLB() {
     hoodieSleeve,
     hoodieCuff,
     hoodiePocket,
+    hoodiePattern,
   ])
 
   return <primitive object={model} />
