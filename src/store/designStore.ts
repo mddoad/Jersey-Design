@@ -21,6 +21,7 @@ const initial: DesignState = {
 
   pattern: 'solid',
   poloPattern: 'classic-solid',
+  hoodiePattern: 'solid',
 
   colors: {
     primary: '#7a1f2b',
@@ -38,6 +39,14 @@ const initial: DesignState = {
     poloPocket: '#7a1f2b',
     poloPlacket: '#111111',
     poloSide: '#111111',
+
+    hoodieBody: '#7a1f2b',
+    hoodieBack: '#7a1f2b',
+    hoodieHood: '#7a1f2b',
+    hoodieSleeve: '#7a1f2b',
+    hoodiePocket: '#7a1f2b',
+    hoodieCuff: '#111111',
+    hoodieDrawstring: '#f4f4f4',
   },
 
   logo: null,
@@ -71,6 +80,7 @@ export const selectDesign = (state: DesignStore): DesignState => ({
   garment: state.garment,
   pattern: state.pattern,
   poloPattern: state.poloPattern,
+  hoodiePattern: state.hoodiePattern,
   colors: state.colors,
   logo: state.logo,
   logoCenter: state.logoCenter,

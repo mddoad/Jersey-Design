@@ -4,6 +4,7 @@ import Button from '../ui/Button'
 import ColorControls from './Colorcontrols'
 import PoloColorControls from './PoloColorControls'
 import PoloPatternPicker from './PoloPatternPicker'
+import HoodieEditor from './HoodieEditor'
 import LogoUploader from './LogoUploader'
 import PatternPicker from './PatternPicker'
 import TextControls from './TextControls'
@@ -47,6 +48,7 @@ export default function EditorPanel({
     : 'Clothing'
 
   const isPolo = garment === 'polo'
+  const isHoodie = garment === 'hoodie'
 
   const [size, setSize] = useState<JerseySize>('M')
   const [quantity, setQuantity] = useState(1)
@@ -62,6 +64,12 @@ export default function EditorPanel({
           <PoloPatternPicker />
           <PoloColorControls />
         </>
+      ) : isHoodie ? (
+        <>
+          <HoodieEditor />
+          <LogoUploader />
+          <TextControls />
+        </>
       ) : (
         <>
           <PatternPicker />
@@ -70,6 +78,7 @@ export default function EditorPanel({
           <TextControls />
         </>
       )}
+
 
       <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">

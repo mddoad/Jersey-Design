@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import * as THREE from 'three'
 import { Html, useGLTF } from '@react-three/drei'
 import PoloGLB from './PoloGLB'
+import HoodieGLB from './HoodieGLB'
 import { useDesignStore } from '../../store/designStore'
 import type { NameStyle, PatternId } from '../../types/design'
 import { drawNameText } from '../../lib/nameText'
@@ -324,6 +325,9 @@ export default function GarmentGLB() {
   const audience = useDesignStore((s) => s.audience)
   const garment = useDesignStore((s) => s.garment)
 
+  console.log('Selected audience:', audience)
+  console.log('Selected garment:', garment)
+
   // Existing old sport routes
   if (!garment) {
     return <JerseyGLB />
@@ -337,6 +341,11 @@ export default function GarmentGLB() {
   // Men Polo Shirt
   if (audience === 'men' && garment === 'polo') {
     return <PoloGLB />
+  }
+
+  // Men Hoodie
+  if (audience === 'men' && garment === 'hoodie') {
+    return <HoodieGLB />
   }
 
   // All models not available yet
