@@ -1,4 +1,3 @@
-
 export type PatternId =
   | 'solid'
   | 'hoops'
@@ -13,10 +12,9 @@ export type PoloPatternId =
   | 'contrast-panels'
   | 'horizontal-blocks'
 
-  export type HoodiePatternId =
+export type HoodiePatternId =
   | 'solid'
-  | 'two-tone'
-  | 'contrast'
+  | 'custom'
   | 'color-block'
 
 export type NameStyle = 'straight' | 'curved'
