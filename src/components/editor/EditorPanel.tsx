@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import Button from '../ui/Button'
 import ColorControls from './Colorcontrols'
@@ -6,6 +5,7 @@ import PoloColorControls from './PoloColorControls'
 import PoloPatternPicker from './PoloPatternPicker'
 import HoodieEditor from './HoodieEditor'
 import LogoUploader from './LogoUploader'
+import HoodieImageUploader from './HoodieImageUploader'
 import PatternPicker from './PatternPicker'
 import TextControls from './TextControls'
 import { JERSEY_SIZES, type JerseySize } from '../../store/cartStore'
@@ -68,6 +68,7 @@ export default function EditorPanel({
         <>
           <HoodieEditor />
           <LogoUploader />
+          <HoodieImageUploader />
           <TextControls />
         </>
       ) : (
@@ -78,7 +79,6 @@ export default function EditorPanel({
           <TextControls />
         </>
       )}
-
 
       <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">

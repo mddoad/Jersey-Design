@@ -1,4 +1,3 @@
-
 import { create } from 'zustand'
 import type {
   DesignColors,
@@ -52,6 +51,8 @@ const initial: DesignState = {
   logo: null,
   logoCenter: null,
   logoRight: null,
+  hoodieFrontImage: null,
+  hoodieBackImage: null,
   name: 'KHAN',
   nameStyle: 'straight',
   number: '10',
@@ -85,6 +86,8 @@ export const selectDesign = (state: DesignStore): DesignState => ({
   logo: state.logo,
   logoCenter: state.logoCenter,
   logoRight: state.logoRight,
+  hoodieFrontImage: state.hoodieFrontImage,
+  hoodieBackImage: state.hoodieBackImage,
   name: state.name,
   nameStyle: state.nameStyle,
   number: state.number,
