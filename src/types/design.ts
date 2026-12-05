@@ -62,6 +62,8 @@ export interface DesignState {
   logo: string | null
   logoCenter: string | null
   logoRight: string | null
+  hoodieFrontImage: string | null
+  hoodieBackImage: string | null
   name: string
   nameStyle: NameStyle
   number: string

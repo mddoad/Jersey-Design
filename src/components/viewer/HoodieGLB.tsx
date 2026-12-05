@@ -5,6 +5,39 @@ import { useDesignStore } from '../../store/designStore'
 
 const MODEL_URL = '/models/men/hoodie/scene.gltf'
 
+// Logo projection uses its own original-GLB coordinate range. It is deliberately
+// independent from the front/back artwork UV mapping below.
+const LOGO_CANVAS_SIZE = 2048
+const LOGO_X_MIN = -32
+const LOGO_X_MAX = 32
+const LOGO_Y_MIN = 110
+const LOGO_Y_MAX = 172
+
+function drawLogoImage(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  const scale = Math.min(width / image.width, height / image.height)
+  const drawWidth = image.width * scale
+  const drawHeight = image.height * scale
+  const canvasX = ((x - LOGO_X_MIN) / (LOGO_X_MAX - LOGO_X_MIN)) * LOGO_CANVAS_SIZE
+  const canvasY = ((LOGO_Y_MAX - y) / (LOGO_Y_MAX - LOGO_Y_MIN)) * LOGO_CANVAS_SIZE
+  const pixelWidth = (drawWidth / (LOGO_X_MAX - LOGO_X_MIN)) * LOGO_CANVAS_SIZE
+  const pixelHeight = (drawHeight / (LOGO_Y_MAX - LOGO_Y_MIN)) * LOGO_CANVAS_SIZE
+
+  context.drawImage(
+    image,
+    canvasX - pixelWidth / 2,
+    canvasY - pixelHeight / 2,
+    pixelWidth,
+    pixelHeight,
+  )
+}
+
 const PART = {
   front: 0,
   back: 1,
@@ -493,6 +526,7 @@ function applyHoodieColors(
   model: THREE.Group,
   colors: HoodieColors,
   pattern: HoodiePattern,
+  logoTexture: THREE.CanvasTexture,
 ) {
   // SOLID: one selected body colour is applied to every garment part.
   // CUSTOM: each garment part keeps its own independently selected colour.
@@ -548,7 +582,7 @@ function applyHoodieColors(
 
     for (let i = 0; i < parts.count; i++) {
       const partId = parts.getX(i)
-      let color = pattern === 'solid'
+      const color = pattern === 'solid'
         ? solidColor
         : partColors[partId]
 
@@ -589,22 +623,41 @@ function applyHoodieColors(
       hoodieUniforms.threshold.value = blockThreshold
       hoodieUniforms.topColor.value.copy(colorBlockTop)
 
+      // Separate front/back image layers and the existing logo layer.
+      const hoodieDecalUniforms = (material.userData.hoodieDecalUniforms ??= {
+        frontMap: { value: null },
+        backMap: { value: null },
+        frontEnabled: { value: false },
+        backEnabled: { value: false },
+        logoMap: { value: logoTexture },
+        logoEnabled: { value: false },
+      })
+      hoodieDecalUniforms.logoMap.value = logoTexture
+
       material.onBeforeCompile = (shader) => {
         shader.uniforms.hoodieColorBlockEnabled = hoodieUniforms.enabled
         shader.uniforms.hoodieColorBlockThreshold = hoodieUniforms.threshold
         shader.uniforms.hoodieColorBlockTop = hoodieUniforms.topColor
+        shader.uniforms.hoodieFrontImage = hoodieDecalUniforms.frontMap
+        shader.uniforms.hoodieBackImage = hoodieDecalUniforms.backMap
+        shader.uniforms.hoodieFrontImageEnabled = hoodieDecalUniforms.frontEnabled
+        shader.uniforms.hoodieBackImageEnabled = hoodieDecalUniforms.backEnabled
+        shader.uniforms.hoodieLogoLayer = hoodieDecalUniforms.logoMap
+        shader.uniforms.hoodieLogoEnabled = hoodieDecalUniforms.logoEnabled
 
         shader.vertexShader = shader.vertexShader.replace(
           '#include <common>',
           `#include <common>
 attribute float hoodiePart;
 varying float vHoodieY;
+varying float vHoodieX;
 varying float vHoodiePart;`,
         )
         shader.vertexShader = shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
 vHoodieY = position.y;
+vHoodieX = position.x;
 vHoodiePart = hoodiePart;`,
         )
         shader.fragmentShader = shader.fragmentShader.replace(
@@ -613,16 +666,42 @@ vHoodiePart = hoodiePart;`,
 uniform bool hoodieColorBlockEnabled;
 uniform float hoodieColorBlockThreshold;
 uniform vec3 hoodieColorBlockTop;
+uniform sampler2D hoodieFrontImage;
+uniform sampler2D hoodieBackImage;
+uniform bool hoodieFrontImageEnabled;
+uniform bool hoodieBackImageEnabled;
+uniform sampler2D hoodieLogoLayer;
+uniform bool hoodieLogoEnabled;
 varying float vHoodieY;
+varying float vHoodieX;
 varying float vHoodiePart;`,
         )
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-if (hoodieColorBlockEnabled && vHoodieY >= hoodieColorBlockThreshold && (vHoodiePart < 0.5 || (vHoodiePart > 0.5 && vHoodiePart < 1.5))) { diffuseColor.rgb = hoodieColorBlockTop; }`,
+if (hoodieColorBlockEnabled && vHoodieY >= hoodieColorBlockThreshold && (vHoodiePart < 0.5 || (vHoodiePart > 0.5 && vHoodiePart < 1.5))) { diffuseColor.rgb = hoodieColorBlockTop; }
+vec2 hoodieImageUv = vec2((vHoodieX + 18.0) / 36.0, (vHoodieY - 128.0) / 22.0);
+if (hoodieImageUv.x >= 0.0 && hoodieImageUv.x <= 1.0 && hoodieImageUv.y >= 0.0 && hoodieImageUv.y <= 1.0) {
+  if (vHoodiePart < 0.5 && hoodieFrontImageEnabled) {
+    vec4 hoodieDecal = texture2D(hoodieFrontImage, hoodieImageUv);
+    diffuseColor.rgb = mix(diffuseColor.rgb, hoodieDecal.rgb, hoodieDecal.a);
+  } else if (vHoodiePart > 0.5 && vHoodiePart < 1.5 && hoodieBackImageEnabled) {
+    vec2 hoodieBackUv = vec2(1.0 - hoodieImageUv.x, hoodieImageUv.y);
+    vec4 hoodieDecal = texture2D(hoodieBackImage, hoodieBackUv);
+    diffuseColor.rgb = mix(diffuseColor.rgb, hoodieDecal.rgb, hoodieDecal.a);
+  }
+}
+
+// Independent chest-logo projection. It must stay OUTSIDE the front/back
+// artwork UV bounds so logos near the upper chest are not clipped.
+vec2 hoodieLogoUv = vec2((vHoodieX + 32.0) / 64.0, (172.0 - vHoodieY) / 62.0);
+if (vHoodiePart < 0.5 && hoodieLogoEnabled && hoodieLogoUv.x >= 0.0 && hoodieLogoUv.x <= 1.0 && hoodieLogoUv.y >= 0.0 && hoodieLogoUv.y <= 1.0) {
+  vec4 hoodieLogo = texture2D(hoodieLogoLayer, hoodieLogoUv);
+  diffuseColor.rgb = mix(diffuseColor.rgb, hoodieLogo.rgb, hoodieLogo.a);
+}`,
         )
       }
-      material.customProgramCacheKey = () => 'hoodie-color-block-boundary-v1'
+      material.customProgramCacheKey = () => 'hoodie-color-block-front-back-images-independent-logo-v4'
       material.needsUpdate = true
     })
   })
@@ -644,6 +723,21 @@ export default function HoodieGLB() {
   const hoodiePattern = useDesignStore(
     (s) => s.hoodiePattern ?? 'solid',
   )
+  const hoodieFrontImage = useDesignStore((s) => s.hoodieFrontImage)
+  const hoodieBackImage = useDesignStore((s) => s.hoodieBackImage)
+  const leftLogo = useDesignStore((s) => s.logo)
+  const centerLogo = useDesignStore((s) => s.logoCenter)
+  const rightLogo = useDesignStore((s) => s.logoRight)
+
+  const logoLayer = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = LOGO_CANVAS_SIZE
+    canvas.height = LOGO_CANVAS_SIZE
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.flipY = false
+    return { canvas, texture }
+  }, [])
 
   const model = useMemo(() => {
     const clonedModel = scene.clone(true)
@@ -719,7 +813,7 @@ export default function HoodieGLB() {
       sleeve: hoodieSleeve,
       cuff: hoodieCuff,
       pocket: hoodiePocket,
-    }, hoodiePattern)
+    }, hoodiePattern, logoLayer.texture)
   }, [
     model,
     hoodieBody,
@@ -729,7 +823,123 @@ export default function HoodieGLB() {
     hoodieCuff,
     hoodiePocket,
     hoodiePattern,
+    logoLayer.texture,
   ])
+
+  // Draw the three chest logos using original GLB model coordinates.
+  useEffect(() => {
+    const { canvas, texture } = logoLayer
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.clearRect(0, 0, canvas.width, canvas.height)
+
+    const sources = [
+      { src: leftLogo, x: 12.5, y: 151, width: 9, height: 7 },
+      { src: centerLogo, x: 0, y: 147, width: 10, height: 10 },
+      { src: rightLogo, x: -12.5, y: 151, width: 9, height: 7 },
+    ]
+    const images: HTMLImageElement[] = []
+    let cancelled = false
+
+    sources.forEach(({ src, x, y, width, height }) => {
+      if (!src) return
+      const image = new Image()
+      images.push(image)
+      image.onload = () => {
+        if (cancelled) return
+        drawLogoImage(context, image, x, y, width, height)
+        texture.needsUpdate = true
+      }
+      image.src = src
+    })
+
+    texture.needsUpdate = true
+    model.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      materials.forEach((material) => {
+        const uniforms = material.userData.hoodieDecalUniforms
+        if (uniforms) {
+          uniforms.logoMap.value = texture
+          uniforms.logoEnabled.value = Boolean(leftLogo || centerLogo || rightLogo)
+        }
+      })
+    })
+
+    return () => {
+      cancelled = true
+      images.forEach((image) => { image.onload = null })
+    }
+  }, [model, logoLayer, leftLogo, centerLogo, rightLogo])
+
+  // Load the separate Hoodie front and back images.
+  useEffect(() => {
+    const loader = new THREE.TextureLoader()
+    const loaded: THREE.Texture[] = []
+
+    const updateImage = (
+      image: string | null,
+      side: 'frontMap' | 'backMap',
+    ) => {
+      model.traverse((object) => {
+        const mesh = object as THREE.Mesh
+        if (!mesh.isMesh) return
+
+        const materials = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material]
+
+        materials.forEach((material) => {
+          const uniforms = material.userData.hoodieDecalUniforms
+
+          if (uniforms) {
+            uniforms[side].value = null
+            uniforms[
+              side === 'frontMap' ? 'frontEnabled' : 'backEnabled'
+            ].value = false
+          }
+        })
+      })
+
+      if (!image) return
+
+      const texture = loader.load(image, (loadedTexture) => {
+        loadedTexture.colorSpace = THREE.SRGBColorSpace
+        loadedTexture.needsUpdate = true
+      })
+
+      texture.colorSpace = THREE.SRGBColorSpace
+      loaded.push(texture)
+
+      model.traverse((object) => {
+        const mesh = object as THREE.Mesh
+        if (!mesh.isMesh) return
+
+        const materials = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material]
+
+        materials.forEach((material) => {
+          const uniforms = material.userData.hoodieDecalUniforms
+
+          if (uniforms) {
+            uniforms[side].value = texture
+            uniforms[
+              side === 'frontMap' ? 'frontEnabled' : 'backEnabled'
+            ].value = true
+          }
+        })
+      })
+    }
+
+    updateImage(hoodieFrontImage, 'frontMap')
+    updateImage(hoodieBackImage, 'backMap')
+
+    return () => loaded.forEach((texture) => texture.dispose())
+  }, [model, hoodieFrontImage, hoodieBackImage])
+
+  useEffect(() => () => logoLayer.texture.dispose(), [logoLayer])
 
   return <primitive object={model} />
 }

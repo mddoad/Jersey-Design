@@ -1,3 +1,4 @@
+
 import Section from '../ui/Section'
 import { useDesignStore } from '../../store/designStore'
 
@@ -7,7 +8,11 @@ export default function TextControls() {
   const name = useDesignStore((s) => s.name)
   const nameStyle = useDesignStore((s) => s.nameStyle)
   const number = useDesignStore((s) => s.number)
+  const garment = useDesignStore((s) => s.garment)
   const update = useDesignStore((s) => s.update)
+
+  // Hide Name and Number controls for Hoodies only.
+  if (garment === 'hoodie') return null
 
   return (
     <Section title="Name and number (back)">
