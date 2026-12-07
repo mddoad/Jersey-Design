@@ -10,6 +10,13 @@ const MODEL_X_MAX = 0.237
 const MODEL_Y_MIN = 0.96
 const MODEL_Y_MAX = 1.575
 
+// Artwork print area aligned to the user's marked upper-chest / upper-back
+// placement. The narrower vertical range keeps the image inside that target.
+const ARTWORK_X_MIN = -0.11
+const ARTWORK_X_MAX = 0.11
+const ARTWORK_Y_MIN = 1.29
+const ARTWORK_Y_MAX = 1.44
+
 const LOGO_CANVAS_SIZE = 1024
 const LOGO_X_MIN = -0.235
 const LOGO_X_MAX = 0.237
@@ -265,8 +272,8 @@ if (
   diffuseColor.rgb = womenHoodieColorBlockTop;
 }
 vec2 womenHoodieUv = vec2(
-  (vWomenHoodieX - ${MODEL_X_MIN.toFixed(3)}) / ${(MODEL_X_MAX - MODEL_X_MIN).toFixed(3)},
-  (vWomenHoodieY - ${MODEL_Y_MIN.toFixed(3)}) / ${(MODEL_Y_MAX - MODEL_Y_MIN).toFixed(3)}
+  (vWomenHoodieX - ${ARTWORK_X_MIN.toFixed(3)}) / ${(ARTWORK_X_MAX - ARTWORK_X_MIN).toFixed(3)},
+  (vWomenHoodieY - ${ARTWORK_Y_MIN.toFixed(3)}) / ${(ARTWORK_Y_MAX - ARTWORK_Y_MIN).toFixed(3)}
 );
 if (
   womenHoodieUv.x >= 0.0 && womenHoodieUv.x <= 1.0 &&
@@ -420,9 +427,10 @@ export default function WomenHoodieGLB() {
     context.clearRect(0, 0, canvas.width, canvas.height)
 
     const sources = [
-      { src: leftLogo, x: -0.115, y: 1.49, width: 0.055, height: 0.055 },
-      { src: centerLogo, x: 0, y: 1.465, width: 0.06, height: 0.06 },
-      { src: rightLogo, x: 0.115, y: 1.49, width: 0.055, height: 0.055 },
+      // Move all three chest logos lower on the chest by 0.06 model units.
+      { src: leftLogo, x: -0.115, y: 1.43, width: 0.055, height: 0.055 },
+      { src: centerLogo, x: 0, y: 1.405, width: 0.06, height: 0.06 },
+      { src: rightLogo, x: 0.115, y: 1.43, width: 0.055, height: 0.055 },
     ]
 
     const images: HTMLImageElement[] = []
