@@ -25,6 +25,7 @@ const HOODIE_DESIGNS: { id: HoodiePatternId; label: string }[] = [
 
 export default function HoodieEditor() {
   const colors = useDesignStore((state) => state.colors)
+  const audience = useDesignStore((state) => state.audience)
   const setColor = useDesignStore((state) => state.setColor)
   const hoodiePattern = useDesignStore(
     (state) => state.hoodiePattern ?? 'solid',
@@ -105,7 +106,9 @@ export default function HoodieEditor() {
             </div>
           </Section>
           <Section title="Hoodie Colors">
-            {CUSTOM_FIELDS.map((field) => (
+            {CUSTOM_FIELDS
+              .filter((field) => audience !== 'women' || field.key !== 'hoodiePocket')
+              .map((field) => (
               <label
                 key={field.key}
                 className="my-2 flex items-center gap-3 text-sm"
@@ -162,8 +165,8 @@ export default function HoodieEditor() {
           </Section>
           <Section title="Additional Part Colors">
             {CUSTOM_FIELDS.filter((field) =>
-              ['hoodieHood', 'hoodieSleeve', 'hoodiePocket', 'hoodieCuff'].includes(field.key),
-            ).map((field) => (
+                ['hoodieHood', 'hoodieSleeve', 'hoodiePocket', 'hoodieCuff'].includes(field.key) &&
+                (audience !== 'women' || field.key !== 'hoodiePocket'),            ).map((field) => (
               <label
                 key={field.key}
                 className="my-2 flex items-center gap-3 text-sm"
