@@ -6,6 +6,8 @@ import PoloPatternPicker from './PoloPatternPicker'
 import HoodieEditor from './HoodieEditor'
 import LogoUploader from './LogoUploader'
 import HoodieImageUploader from './HoodieImageUploader'
+import SweatshirtEditor from './SweatshirtEditor'
+import SweatshirtImageUploader from './SweatshirtImageUploader'
 import PatternPicker from './PatternPicker'
 import TextControls from './TextControls'
 import { JERSEY_SIZES, type JerseySize } from '../../store/cartStore'
@@ -49,6 +51,7 @@ export default function EditorPanel({
 
   const isPolo = garment === 'polo'
   const isHoodie = garment === 'hoodie'
+  const isSweatshirt = garment === 'sweatshirt'
 
   const [size, setSize] = useState<JerseySize>('M')
   const [quantity, setQuantity] = useState(1)
@@ -70,6 +73,12 @@ export default function EditorPanel({
           <LogoUploader />
           <HoodieImageUploader />
           <TextControls />
+        </>
+      ) : isSweatshirt ? (
+        <>
+          <SweatshirtEditor />
+          <LogoUploader />
+          <SweatshirtImageUploader />
         </>
       ) : (
         <>

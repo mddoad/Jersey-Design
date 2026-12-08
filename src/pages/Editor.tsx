@@ -394,7 +394,8 @@ export default function Editor() {
       (audience === 'men' &&
         garment !== 'tshirt' &&
         garment !== 'polo' &&
-        garment !== 'hoodie')
+        garment !== 'hoodie' &&
+        garment !== 'sweatshirt')
 
   if (isClothingRoute && isUnavailableGarment) {
     const garmentNames: Record<string, string> = {

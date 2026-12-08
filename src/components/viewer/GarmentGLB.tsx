@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { Html, useGLTF } from '@react-three/drei'
 import PoloGLB from './PoloGLB'
 import HoodieGLB from './HoodieGLB'
+import MenSweatshirtGLB from './MenSweatshirtGLB'
 import WomenHoodieGLB from './WomenHoodieGLB'
 import { useDesignStore } from '../../store/designStore'
 import type { NameStyle, PatternId } from '../../types/design'
@@ -347,6 +348,11 @@ export default function GarmentGLB() {
   // Men Hoodie
   if (audience === 'men' && garment === 'hoodie') {
     return <HoodieGLB />
+  }
+
+  // Men Sweatshirt
+  if (audience === 'men' && garment === 'sweatshirt') {
+    return <MenSweatshirtGLB />
   }
 
   // Women Hoodie

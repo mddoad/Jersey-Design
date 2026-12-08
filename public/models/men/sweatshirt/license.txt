@@ -1,0 +1,11 @@
+Model Information:
+* title:	Basic sweatshirt
+* source:	https://sketchfab.com/3d-models/basic-sweatshirt-92800a4c11ce4b8daccb75e60035535f
+* author:	Alexander Kurmanin (https://sketchfab.com/kurmanin)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Basic sweatshirt" (https://sketchfab.com/3d-models/basic-sweatshirt-92800a4c11ce4b8daccb75e60035535f) by Alexander Kurmanin (https://sketchfab.com/kurmanin) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

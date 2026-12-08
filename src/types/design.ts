@@ -1,3 +1,4 @@
+
 export type PatternId =
   | 'solid'
   | 'hoops'
@@ -13,6 +14,11 @@ export type PoloPatternId =
   | 'horizontal-blocks'
 
 export type HoodiePatternId =
+  | 'solid'
+  | 'custom'
+  | 'color-block'
+
+export type SweatshirtPatternId =
   | 'solid'
   | 'custom'
   | 'color-block'
@@ -46,6 +52,13 @@ export interface DesignColors {
   hoodiePocket: string
   hoodieCuff: string
   hoodieDrawstring: string
+
+  sweatshirtFront: string
+  sweatshirtBack: string
+  sweatshirtSleeve: string
+  sweatshirtCuff: string
+  sweatshirtNeck: string
+  sweatshirtHem: string
 }
 
 export interface DesignState {
@@ -57,6 +70,7 @@ export interface DesignState {
   pattern: PatternId
   poloPattern?: PoloPatternId
   hoodiePattern?: HoodiePatternId
+  sweatshirtPattern?: SweatshirtPatternId
 
   colors: DesignColors
   logo: string | null
@@ -64,6 +78,8 @@ export interface DesignState {
   logoRight: string | null
   hoodieFrontImage: string | null
   hoodieBackImage: string | null
+  sweatshirtFrontImage: string | null
+  sweatshirtBackImage: string | null
   name: string
   nameStyle: NameStyle
   number: string
