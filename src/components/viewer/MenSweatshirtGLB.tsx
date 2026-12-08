@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
@@ -18,10 +17,24 @@ const PART = {
 type PartName = keyof typeof PART
 type PatternMode = 'solid' | 'custom' | 'color-block'
 
-const PRINT_X_MIN = -1.35
-const PRINT_X_MAX = 1.35
-const PRINT_Y_MIN = 12.25
-const PRINT_Y_MAX = 14.55
+// Front and back artwork areas, from the marked boxes.
+const FRONT_PRINT = { xMin: -1.05, xMax: 1.05, yMin: 12.82, yMax: 14.25 }
+const BACK_PRINT = { xMin: -1.19, xMax: 1.19, yMin: 13.18, yMax: 14.85 }
+
+function printUvShader(name: string, area: typeof FRONT_PRINT) {
+  return `vec2 ${name} = vec2(
+  (vSweatshirtPosition.x - (${area.xMin.toFixed(3)})) /
+    ${(area.xMax - area.xMin).toFixed(3)},
+  (vSweatshirtPosition.y - ${area.yMin.toFixed(3)}) /
+    ${(area.yMax - area.yMin).toFixed(3)}
+);`
+}
+
+// Separate coordinate area for the three chest logos.
+const LOGO_X_MIN = -1.35
+const LOGO_X_MAX = 1.35
+const LOGO_Y_MIN = 13.6
+const LOGO_Y_MAX = 15.6
 
 interface ComponentBounds {
   vertices: number[]
@@ -425,28 +438,11 @@ export default function MenSweatshirtGLB() {
     const images: HTMLImageElement[] = []
     let cancelled = false
 
+    // Small, equal-sized chest logos.
     const sources = [
-      {
-        src: leftLogo,
-        x: -0.72,
-        y: 14.05,
-        w: 0.38,
-        h: 0.38,
-      },
-      {
-        src: centerLogo,
-        x: 0,
-        y: 14.12,
-        w: 0.42,
-        h: 0.42,
-      },
-      {
-        src: rightLogo,
-        x: 0.72,
-        y: 14.05,
-        w: 0.38,
-        h: 0.38,
-      },
+      { src: leftLogo, x: -0.90, y: 15.01, w: 0.40, h: 0.36 },
+      { src: centerLogo, x: -0.05, y: 14.42, w: 0.40, h: 0.36 },
+      { src: rightLogo, x: 0.90, y: 15.01, w: 0.40, h: 0.36 },
     ]
 
     sources.forEach(({ src, x, y, w, h }) => {
@@ -458,27 +454,21 @@ export default function MenSweatshirtGLB() {
       image.onload = () => {
         if (cancelled) return
 
-        const scale = Math.min(
-          (w / (PRINT_X_MAX - PRINT_X_MIN)) *
-            canvas.width /
-            image.width,
+        // Fill the logo box.
+        const drawWidth =
+          (w / (LOGO_X_MAX - LOGO_X_MIN)) * canvas.width
 
-          (h / (PRINT_Y_MAX - PRINT_Y_MIN)) *
-            canvas.height /
-            image.height,
-        )
-
-        const drawWidth = image.width * scale
-        const drawHeight = image.height * scale
+        const drawHeight =
+          (h / (LOGO_Y_MAX - LOGO_Y_MIN)) * canvas.height
 
         const px =
-          ((x - PRINT_X_MIN) /
-            (PRINT_X_MAX - PRINT_X_MIN)) *
+          ((x - LOGO_X_MIN) /
+            (LOGO_X_MAX - LOGO_X_MIN)) *
           canvas.width
 
         const py =
-          ((PRINT_Y_MAX - y) /
-            (PRINT_Y_MAX - PRINT_Y_MIN)) *
+          ((LOGO_Y_MAX - y) /
+            (LOGO_Y_MAX - LOGO_Y_MIN)) *
           canvas.height
 
         context.drawImage(
@@ -669,24 +659,20 @@ if (
 }
 
 // FRONT ARTWORK
-vec2 sweatshirtPrintUv = vec2(
-  (vSweatshirtPosition.x - ${PRINT_X_MIN.toFixed(3)}) /
-    ${(PRINT_X_MAX - PRINT_X_MIN).toFixed(3)},
-  (vSweatshirtPosition.y - ${PRINT_Y_MIN.toFixed(3)}) /
-    ${(PRINT_Y_MAX - PRINT_Y_MIN).toFixed(3)}
-);
+${printUvShader('frontPrintUv', FRONT_PRINT)}
+${printUvShader('backPrintUv', BACK_PRINT)}
 
 if (
   vSweatshirtPart < 0.5 &&
   sweatshirtFrontEnabled &&
-  sweatshirtPrintUv.x >= 0.0 &&
-  sweatshirtPrintUv.x <= 1.0 &&
-  sweatshirtPrintUv.y >= 0.0 &&
-  sweatshirtPrintUv.y <= 1.0
+  frontPrintUv.x >= 0.0 &&
+  frontPrintUv.x <= 1.0 &&
+  frontPrintUv.y >= 0.0 &&
+  frontPrintUv.y <= 1.0
 ) {
   vec4 printImage = texture2D(
     sweatshirtFrontMap,
-    sweatshirtPrintUv
+    frontPrintUv
   );
 
   diffuseColor.rgb = mix(
@@ -701,14 +687,14 @@ if (
   vSweatshirtPart > 0.5 &&
   vSweatshirtPart < 1.5 &&
   sweatshirtBackEnabled &&
-  sweatshirtPrintUv.x >= 0.0 &&
-  sweatshirtPrintUv.x <= 1.0 &&
-  sweatshirtPrintUv.y >= 0.0 &&
-  sweatshirtPrintUv.y <= 1.0
+  backPrintUv.x >= 0.0 &&
+  backPrintUv.x <= 1.0 &&
+  backPrintUv.y >= 0.0 &&
+  backPrintUv.y <= 1.0
 ) {
   vec2 backUv = vec2(
-    1.0 - sweatshirtPrintUv.x,
-    sweatshirtPrintUv.y
+    1.0 - backPrintUv.x,
+    backPrintUv.y
   );
 
   vec4 printImage = texture2D(
@@ -727,14 +713,16 @@ if (
 if (
   vSweatshirtPart < 0.5 &&
   sweatshirtLogoEnabled &&
-  sweatshirtPrintUv.x >= 0.0 &&
-  sweatshirtPrintUv.x <= 1.0 &&
-  sweatshirtPrintUv.y >= 0.0 &&
-  sweatshirtPrintUv.y <= 1.0
+  vSweatshirtPosition.x >= -1.35 &&
+  vSweatshirtPosition.x <= 1.35 &&
+  vSweatshirtPosition.y >= 13.6 &&
+  vSweatshirtPosition.y <= 15.6
 ) {
   vec2 logoUv = vec2(
-    sweatshirtPrintUv.x,
-    1.0 - sweatshirtPrintUv.y
+    (vSweatshirtPosition.x - (-1.35)) / 2.70,
+    1.0 - (
+      (vSweatshirtPosition.y - 13.6) / 2.0
+    )
   );
 
   vec4 logoImage = texture2D(
@@ -752,7 +740,7 @@ if (
         }
 
         material.customProgramCacheKey = () =>
-          'men-sweatshirt-parts-artwork-logos-colorblock-v2'
+          'men-sweatshirt-parts-artwork-logos-colorblock-v3'
 
         material.needsUpdate = true
       })
