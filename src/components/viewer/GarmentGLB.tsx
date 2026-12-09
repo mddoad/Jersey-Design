@@ -6,6 +6,7 @@ import PoloGLB from './PoloGLB'
 import HoodieGLB from './HoodieGLB'
 import MenSweatshirtGLB from './MenSweatshirtGLB'
 import WomenHoodieGLB from './WomenHoodieGLB'
+import WomenSweatshirtGLB from './WomenSweatshirtGLB'
 import { useDesignStore } from '../../store/designStore'
 import type { NameStyle, PatternId } from '../../types/design'
 import { drawNameText } from '../../lib/nameText'
@@ -358,6 +359,11 @@ export default function GarmentGLB() {
   // Women Hoodie
   if (audience === 'women' && garment === 'hoodie') {
     return <WomenHoodieGLB />
+  }
+
+  // Women Sweatshirt
+  if (audience === 'women' && garment === 'sweatshirt') {
+    return <WomenSweatshirtGLB />
   }
 
   // All models not available yet

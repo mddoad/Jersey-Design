@@ -1,0 +1,11 @@
+Model Information:
+* title:	Female sweatshirt for Metahuman
+* source:	https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa
+* author:	Alexander Kurmanin (https://sketchfab.com/kurmanin)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Female sweatshirt for Metahuman" (https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa) by Alexander Kurmanin (https://sketchfab.com/kurmanin) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -59,6 +59,14 @@ export interface DesignColors {
   sweatshirtCuff: string
   sweatshirtNeck: string
   sweatshirtHem: string
+
+  // Women's sweatshirt colors
+  womenSweatshirtFront: string
+  womenSweatshirtBack: string
+  womenSweatshirtSleeve: string
+  womenSweatshirtCuff: string
+  womenSweatshirtNeck: string
+  womenSweatshirtHem: string
 }
 
 export interface DesignState {
@@ -71,15 +79,24 @@ export interface DesignState {
   poloPattern?: PoloPatternId
   hoodiePattern?: HoodiePatternId
   sweatshirtPattern?: SweatshirtPatternId
+  womenSweatshirtPattern?: SweatshirtPatternId
 
   colors: DesignColors
+
   logo: string | null
   logoCenter: string | null
   logoRight: string | null
+
   hoodieFrontImage: string | null
   hoodieBackImage: string | null
+
   sweatshirtFrontImage: string | null
   sweatshirtBackImage: string | null
+
+  // Women's sweatshirt artwork
+  womenSweatshirtFrontImage: string | null
+  womenSweatshirtBackImage: string | null
+
   name: string
   nameStyle: NameStyle
   number: string

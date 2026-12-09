@@ -1,3 +1,4 @@
+
 import { create } from 'zustand'
 import type {
   DesignColors,
@@ -22,6 +23,7 @@ const initial: DesignState = {
   poloPattern: 'classic-solid',
   hoodiePattern: 'solid',
   sweatshirtPattern: 'solid',
+  womenSweatshirtPattern: 'solid',
 
   colors: {
     primary: '#7a1f2b',
@@ -54,15 +56,29 @@ const initial: DesignState = {
     sweatshirtCuff: '#111111',
     sweatshirtNeck: '#111111',
     sweatshirtHem: '#111111',
+
+    // Women's sweatshirt colors
+    womenSweatshirtFront: '#7a1f2b',
+    womenSweatshirtBack: '#7a1f2b',
+    womenSweatshirtSleeve: '#7a1f2b',
+    womenSweatshirtCuff: '#111111',
+    womenSweatshirtNeck: '#111111',
+    womenSweatshirtHem: '#111111',
   },
 
   logo: null,
   logoCenter: null,
   logoRight: null,
+
   hoodieFrontImage: null,
   hoodieBackImage: null,
+
   sweatshirtFrontImage: null,
   sweatshirtBackImage: null,
+
+  womenSweatshirtFrontImage: null,
+  womenSweatshirtBackImage: null,
+
   name: 'KHAN',
   nameStyle: 'straight',
   number: '10',
@@ -89,18 +105,28 @@ export const selectDesign = (state: DesignStore): DesignState => ({
   cut: state.cut,
   audience: state.audience,
   garment: state.garment,
+
   pattern: state.pattern,
   poloPattern: state.poloPattern,
   hoodiePattern: state.hoodiePattern,
   sweatshirtPattern: state.sweatshirtPattern,
+  womenSweatshirtPattern: state.womenSweatshirtPattern,
+
   colors: state.colors,
+
   logo: state.logo,
   logoCenter: state.logoCenter,
   logoRight: state.logoRight,
+
   hoodieFrontImage: state.hoodieFrontImage,
   hoodieBackImage: state.hoodieBackImage,
+
   sweatshirtFrontImage: state.sweatshirtFrontImage,
   sweatshirtBackImage: state.sweatshirtBackImage,
+
+  womenSweatshirtFrontImage: state.womenSweatshirtFrontImage,
+  womenSweatshirtBackImage: state.womenSweatshirtBackImage,
+
   name: state.name,
   nameStyle: state.nameStyle,
   number: state.number,

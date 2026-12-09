@@ -389,8 +389,11 @@ export default function Editor() {
   }
 
   // Show Coming Soon instead of opening an empty 3D editor.
+
     const isUnavailableGarment =
-      (audience === 'women' && garment !== 'hoodie') ||
+      (audience === 'women' &&
+        garment !== 'hoodie' &&
+        garment !== 'sweatshirt') ||
       (audience === 'men' &&
         garment !== 'tshirt' &&
         garment !== 'polo' &&
