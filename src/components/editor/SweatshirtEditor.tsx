@@ -53,6 +53,7 @@ export default function SweatshirtEditor() {
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
           Sweatshirt designs
         </p>
+
         <div className="grid grid-cols-2 gap-2">
           {(['solid', 'custom', 'color-block'] as const).map((mode) => (
             <button
@@ -74,6 +75,7 @@ export default function SweatshirtEditor() {
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
           Quick sweatshirt colors
         </p>
+
         <div className="flex flex-wrap gap-2">
           {quickColors.map((color) => (
             <button
@@ -100,6 +102,7 @@ export default function SweatshirtEditor() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Solid color
           </p>
+
           <label className="flex items-center gap-3 text-sm text-slate-700">
             <input
               type="color"
@@ -117,6 +120,7 @@ export default function SweatshirtEditor() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Color block parts
           </p>
+
           <div className="space-y-2">
             {colorBlockFields.map(([label, key]) => (
               <label
@@ -135,12 +139,31 @@ export default function SweatshirtEditor() {
               </label>
             ))}
           </div>
+
+          <div className="mt-4 border-t border-slate-200 pt-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Divider stripe color
+            </p>
+
+            <label className="flex items-center gap-3 text-sm text-slate-700">
+              <input
+                type="color"
+                value={colors.sweatshirtStripe}
+                onChange={(event) =>
+                  setColor('sweatshirtStripe', event.target.value)
+                }
+                className="h-9 w-11 cursor-pointer"
+              />
+              Two divider stripes
+            </label>
+          </div>
         </section>
       ) : (
         <section>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Sweatshirt colors
           </p>
+
           <div className="space-y-2">
             {colorFields.map(([label, key]) => (
               <label

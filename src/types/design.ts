@@ -59,6 +59,7 @@ export interface DesignColors {
   sweatshirtCuff: string
   sweatshirtNeck: string
   sweatshirtHem: string
+  sweatshirtStripe: string
 
   // Women's sweatshirt colors
   womenSweatshirtFront: string

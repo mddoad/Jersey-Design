@@ -56,6 +56,7 @@ const initial: DesignState = {
     sweatshirtCuff: '#111111',
     sweatshirtNeck: '#111111',
     sweatshirtHem: '#111111',
+    sweatshirtStripe: '#b4d732',
 
     // Women's sweatshirt colors
     womenSweatshirtFront: '#7a1f2b',
