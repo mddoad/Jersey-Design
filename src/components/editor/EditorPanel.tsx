@@ -78,7 +78,9 @@ export default function EditorPanel({
         <>
           <SweatshirtEditor />
           <LogoUploader />
-          <SweatshirtImageUploader />
+          {useDesignStore.getState().audience !== 'women' && (
+            <SweatshirtImageUploader />
+          )}
         </>
       ) : (
         <>

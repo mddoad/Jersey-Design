@@ -212,7 +212,6 @@ export default function WomenSweatshirtGLB() {
   const stripeColor = useDesignStore((s) => s.colors.sweatshirtStripe ?? STRIPE_COLOR)
   const frontImage = useDesignStore((s) => s.sweatshirtFrontImage)
   const backImage = useDesignStore((s) => s.sweatshirtBackImage)
-  const leftLogo = useDesignStore((s) => s.logo)
   const centerLogo = useDesignStore((s) => s.logoCenter)
   const rightLogo = useDesignStore((s) => s.logoRight)
 
@@ -346,7 +345,7 @@ export default function WomenSweatshirtGLB() {
     })
   }, [model, uniforms, pattern, frontColor, backColor, sleeveColor, cuffColor, neckColor, hemColor, stripeColor])
 
-  // Draw the three chest logos.
+  // Draw only the center and right chest logos.
   useEffect(() => {
     const { canvas, texture } = logoLayer
     const context = canvas.getContext('2d')
@@ -354,17 +353,21 @@ export default function WomenSweatshirtGLB() {
 
     context.clearRect(0, 0, canvas.width, canvas.height)
     texture.needsUpdate = true
-    uniforms.logoEnabled.value = Boolean(leftLogo || centerLogo || rightLogo)
+    uniforms.logoEnabled.value = Boolean(centerLogo || rightLogo)
 
     let cancelled = false
 
+    // x: bigger moves right on screen. y: bigger moves up.
+    // w and h: the largest area the logo can fill.
     const logos = [
-      { src: leftLogo, x: -0.07, size: 0.035 },
-      { src: centerLogo, x: 0, size: 0.04 },
-      { src: rightLogo, x: 0.07, size: 0.035 },
+      // Center chest.
+      { src: centerLogo, x: 0.003, y: 1.248, w: 0.045, h: 0.044 },
+
+      // Right chest.
+      { src: rightLogo, x: 0.081, y: 1.228, w: 0.06, h: 0.043 },
     ]
 
-    logos.forEach(({ src, x, size }) => {
+    logos.forEach(({ src, x, y, w, h }) => {
       if (!src) return
 
       const image = new Image()
@@ -374,11 +377,13 @@ export default function WomenSweatshirtGLB() {
 
         const unitX = canvas.width / (PRINT_X_MAX - PRINT_X_MIN)
         const unitY = canvas.height / (PRINT_Y_MAX - PRINT_Y_MIN)
-        const scale = Math.min((size * unitX) / image.width, (size * unitY) / image.height)
+
+        const scale = Math.min((w * unitX) / image.width, (h * unitY) / image.height)
+
         const width = image.width * scale
         const height = image.height * scale
         const px = (x - PRINT_X_MIN) * unitX
-        const py = (PRINT_Y_MAX - 1.215) * unitY
+        const py = (PRINT_Y_MAX - y) * unitY
 
         context.drawImage(image, px - width / 2, py - height / 2, width, height)
         texture.needsUpdate = true
@@ -390,7 +395,7 @@ export default function WomenSweatshirtGLB() {
     return () => {
       cancelled = true
     }
-  }, [uniforms, logoLayer, leftLogo, centerLogo, rightLogo])
+  }, [uniforms, logoLayer, centerLogo, rightLogo])
 
   // Load front and back print images.
   useEffect(() => {
