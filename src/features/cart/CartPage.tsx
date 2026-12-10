@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MIN_ORDER, QUOTE_EMAIL, UNIT_PRICE_CENTS, CURRENCY } from '../../data/catalog'
+import { MIN_ORDER, QUOTE_EMAIL, UNIT_PRICE_CENTS } from '../../data/catalog'
 import { useCartStore, JERSEY_SIZES, type CartItem, type JerseySize } from '../../store/cartStore'
-import Button from '../../components/ui/Button'
 
 function formatPrice(cents: number): string {
   return `৳${(cents / 100).toLocaleString('en-BD', { minimumFractionDigits: 2 })}`

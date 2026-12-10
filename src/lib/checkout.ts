@@ -47,17 +47,3 @@ export async function fetchOrder(tranId: string) {
   if (!res.ok) throw new Error(`Failed to fetch order: ${res.status}`)
   return res.json()
 }
-
-/**
- * Returns true if the payment backend is configured and reachable.
- */
-export async function isPaymentEnabled(): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_BASE}/api/health`)
-    if (!res.ok) return false
-    const data = await res.json()
-    return data.ok && data.sslcommerz
-  } catch {
-    return false
-  }
-}
