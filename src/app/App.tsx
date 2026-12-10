@@ -10,7 +10,7 @@ import CartPage from '../features/cart/CartPage'
 import CheckoutPage from '../pages/CheckoutPage'
 import OrderSuccess from '../pages/OrderSuccess'
 
-// New clothing selection pages
+// Clothing selection pages
 import SelectAudience from '../pages/SelectAudience'
 import SelectGarment from '../pages/SelectGarment'
 
@@ -20,25 +20,21 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
 
-        {/* New Clothing Designer routes */}
+        {/* Clothing Designer routes */}
         <Route path="/clothing" element={<SelectAudience />} />
         <Route path="/clothing/:audience" element={<SelectGarment />} />
         <Route
-          path="/clothing/:audience/:garment/color"
-          element={<SelectColor />}
-        />
-        <Route
-          path="/clothing/:audience/:garment/color/:color"
+          path="/clothing/:audience/:garment"
           element={<Editor />}
         />
 
-        {/* Existing routes - preserved */}
+        {/* Existing sports routes - preserved */}
         <Route path="/sport" element={<SelectSport />} />
         <Route path="/sport/:sport/cut" element={<SelectCut />} />
         <Route path="/sport/:sport/cut/:cut/color" element={<SelectColor />} />
         <Route path="/sport/:sport/cut/:cut/color/:color" element={<Editor />} />
 
-        {/* Existing design, cart and checkout routes - preserved */}
+        {/* Shared design, cart and checkout routes */}
         <Route path="/d/:code" element={<SharedDesign />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />

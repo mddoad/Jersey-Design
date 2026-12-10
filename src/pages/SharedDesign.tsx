@@ -2,20 +2,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { loadDesign } from '../features/saved-designs/designApi'
-import { useDesignStore } from '../store/designStore'
 
-// Opens a design from a share link such as /#/d/AB3K9Z
 export default function SharedDesign() {
   const { code = '' } = useParams()
   const navigate = useNavigate()
-  const update = useDesignStore((s) => s.update)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
 
-    loadDesign(code)
-      .then((design) => {
+    async function openSharedDesign() {
+      try {
+        const design = await loadDesign(code)
+
         if (cancelled) return
 
         if (!design) {
@@ -23,37 +22,45 @@ export default function SharedDesign() {
           return
         }
 
-        update(design)
+        const share = encodeURIComponent(code.toUpperCase())
 
-        // New Clothing Designer routes
-        if (
-          design.audience &&
-          design.garment
-        ) {
+        // Open clothing designs directly in their correct editor.
+        if (design.audience && design.garment) {
           navigate(
-            `/clothing/${design.audience}/${design.garment}/color/shared`,
+            `/clothing/${design.audience}/${design.garment}?share=${share}`,
             { replace: true },
           )
           return
         }
 
-        // Existing legacy routes
-        navigate(
-          `/sport/${design.sport}/cut/${design.cut}/color/shared`,
-          { replace: true },
-        )
-      })
-      .catch(() => {
-        if (!cancelled) setError('Could not load this design.')
-      })
+        // Preserve existing sports design sharing.
+        if (design.sport && design.cut) {
+          navigate(
+            `/sport/${design.sport}/cut/${design.cut}/color/shared?share=${share}`,
+            { replace: true },
+          )
+          return
+        }
+
+        setError('This shared design has invalid information.')
+      } catch (err) {
+        console.error('Shared design loading error:', err)
+
+        if (!cancelled) {
+          setError('Could not load this design.')
+        }
+      }
+    }
+
+    openSharedDesign()
 
     return () => {
       cancelled = true
     }
-  }, [code, navigate, update])
+  }, [code, navigate])
 
   return (
-    <main className="flex h-full items-center justify-center text-slate-600">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-600">
       {error || 'Loading design...'}
     </main>
   )

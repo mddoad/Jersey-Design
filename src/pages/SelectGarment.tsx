@@ -21,7 +21,7 @@ export default function SelectGarment() {
         {garments.map((garment) => (
           <Link
             key={garment.id}
-            to={`/clothing/${audience}/${garment.id}/color`}
+            to={`/clothing/${audience}/${garment.id}`}
             className="rounded-lg bg-[#7a1f2b] px-5 py-7 font-semibold text-white"
           >
             {garment.name}
