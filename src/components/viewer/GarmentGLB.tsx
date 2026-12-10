@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as THREE from 'three'
@@ -287,7 +288,7 @@ function JerseyGLB() {
         mesh.name,
         'Material:',
         mat?.name
-)
+      )
 
       if (HIDDEN_PARTS.includes(part)) mesh.visible = false
       else if (TRIM_PARTS.includes(part)) {
@@ -296,8 +297,6 @@ function JerseyGLB() {
       } else if (BODY_PARTS.includes(part)) mesh.material = body
       // anything else (small inside labels) keeps its own material
     })
-
-
 
     return m
   }, [scene, uniforms, trimMaterial])
@@ -323,7 +322,6 @@ function JerseyGLB() {
 
 useGLTF.preload(MODEL_URL)
 
-
 export default function GarmentGLB() {
   const audience = useDesignStore((s) => s.audience)
   const garment = useDesignStore((s) => s.garment)
@@ -336,13 +334,13 @@ export default function GarmentGLB() {
     return <JerseyGLB />
   }
 
-  // Men T-Shirt
-  if (audience === 'men' && garment === 'tshirt') {
+  // Men and Women T-Shirt — use the same existing T-shirt model
+  if ((audience === 'men' || audience === 'women') && garment === 'tshirt') {
     return <JerseyGLB />
   }
 
-  // Men Polo Shirt
-  if (audience === 'men' && garment === 'polo') {
+  // Men and Women Polo Shirt — use the same existing Polo model
+  if ((audience === 'men' || audience === 'women') && garment === 'polo') {
     return <PoloGLB />
   }
 

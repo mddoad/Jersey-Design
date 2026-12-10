@@ -387,11 +387,11 @@ export default function Editor() {
       </main>
     )
   }
-
-  // Show Coming Soon instead of opening an empty 3D editor.
-
+  
     const isUnavailableGarment =
       (audience === 'women' &&
+        garment !== 'tshirt' &&
+        garment !== 'polo' &&
         garment !== 'hoodie' &&
         garment !== 'sweatshirt') ||
       (audience === 'men' &&
@@ -399,6 +399,7 @@ export default function Editor() {
         garment !== 'polo' &&
         garment !== 'hoodie' &&
         garment !== 'sweatshirt')
+
 
   if (isClothingRoute && isUnavailableGarment) {
     const garmentNames: Record<string, string> = {
